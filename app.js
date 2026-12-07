@@ -1,0 +1,192 @@
+/* The homepage's behaviour: tabs, card animations, hearts and wishlists. Plain JavaScript, no build step. */
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const tpl = (id) => $("#" + id).content.cloneNode(true);
+
+  const main = $("main");
+  const bar = $("nav[aria-label=Sections] > div");
+  const pill = $(":scope > span[aria-hidden]", bar);
+  const hover = window.matchMedia("(hover: hover)");
+
+  /* ---------------- saved things (kept in this browser only) ---------------- */
+  const read = (key, fallback) => {
+    try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+  };
+  const write = (key, value) => {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* kept for this visit only */ }
+  };
+  let lists = read("kp_wishlists_v2", { lists: [] }).lists ?? [];
+  let savedKin = read("kp_saved", ["jaywhy-kim"]);
+  const saveLists = () => write("kp_wishlists_v2", { lists });
+
+  const HEARTS = [
+    { key: "exp:a-curious-afternoon", label: "A Curious Afternoon", match: "A Curious Afternoon" },
+    { key: "kin:jaywhy-kim", label: "Jaywhy Kim", match: "Jaywhy Kim", slug: "jaywhy-kim" },
+  ];
+  const isSaved = (h) => (h.slug ? savedKin.includes(h.slug) : lists.some((l) => l.items.includes(h.key)));
+  const toggleKin = (slug) => {
+    savedKin = savedKin.includes(slug) ? savedKin.filter((x) => x !== slug) : [...savedKin, slug];
+    write("kp_saved", savedKin);
+  };
+
+  function paintHearts() {
+    for (const button of $$("button[aria-pressed]", main)) {
+      const h = HEARTS.find((x) => button.getAttribute("aria-label").includes(x.match));
+      if (!h) continue;
+      const saved = isSaved(h);
+      button.dataset.heart = h.key;
+      button.setAttribute("aria-pressed", saved);
+      button.setAttribute("aria-label", saved ? `${h.label} is in your wishlist` : `Add ${h.label} to a wishlist`);
+      button.replaceChildren(tpl(saved ? "heart-on" : "heart-off"));
+    }
+  }
+
+  /* ----------------------------- wishlist popup ----------------------------- */
+  let modal = null;
+  const closeModal = () => { modal?.remove(); modal = null; paintHearts(); };
+  const button = (text) => $$("button", modal).find((b) => b.textContent.trim() === text);
+
+  function show(id) {
+    modal?.remove();
+    document.body.append(tpl(id));
+    modal = document.body.lastElementChild;
+    modal.addEventListener("mousedown", (e) => e.target === modal && closeModal());
+    $("button[aria-label=Close]", modal).onclick = closeModal;
+  }
+
+  function createView(h, name) {
+    show("m-create");
+    const input = $("input", modal);
+    const create = button("Create");
+    input.value = name;
+    const check = () => (create.disabled = !input.value.trim());
+    const submit = () => {
+      if (!input.value.trim()) return;
+      lists.push({ id: "wl-" + Date.now(), name: input.value.trim(), items: [h.key] });
+      saveLists();
+      if (h.slug && !isSaved(h)) toggleKin(h.slug);
+      closeModal();
+    };
+    input.oninput = check;
+    input.onkeydown = (e) => e.key === "Enter" && submit();
+    create.onclick = submit;
+    button("Cancel").onclick = () => (lists.length ? pickView(h) : closeModal());
+    check();
+    input.focus();
+  }
+
+  function pickView(h) {
+    show("m-pick");
+    const ul = $("ul", modal);
+    const [rowTpl, newRow] = [ul.firstElementChild, ul.lastElementChild];
+    const check = $("svg", rowTpl).cloneNode(true);
+    const on = ["border-[2px]", "border-[#222]"];
+    const off = ["border-black/20", "hover:border-black/50"];
+    ul.replaceChildren();
+    for (const list of lists) {
+      const li = rowTpl.cloneNode(true);
+      const row = $("button", li);
+      const inList = list.items.includes(h.key);
+      row.classList.remove(...on, ...off);
+      row.classList.add(...(inList ? on : off));
+      row.setAttribute("aria-pressed", inList);
+      const [title, count] = $$("span > span", row);
+      title.textContent = list.name;
+      count.textContent = `${list.items.length} saved`;
+      $("svg", row)?.remove();
+      if (inList) row.append(check.cloneNode(true));
+      row.onclick = () => {
+        list.items = inList ? list.items.filter((x) => x !== h.key) : [...list.items, h.key];
+        saveLists();
+        if (!inList && h.slug && !isSaved(h)) toggleKin(h.slug);
+        paintHearts();
+        pickView(h);
+      };
+      ul.append(li);
+    }
+    ul.append(newRow);
+    $("button", newRow).onclick = () => createView(h, "");
+    button("Done").onclick = closeModal;
+    const remove = button("Remove from saved");
+    if (!isSaved(h)) remove.remove();
+    else remove.onclick = () => {
+      lists.forEach((l) => (l.items = l.items.filter((x) => x !== h.key)));
+      saveLists();
+      if (h.slug) toggleKin(h.slug);
+      closeModal();
+    };
+  }
+
+  /* ----- card animations: on hover with a mouse, always on touch screens ----- */
+  const GIFS = {
+    "glowing-blue-purple.jpg": "assets/artwork/glowing-blue-purple.gif",
+    "flowing-teal-arc.jpg": "assets/artwork/flowing-teal-arc.gif",
+    "card-03.jpg": "assets/artwork/bg-01.webp",
+  };
+
+  function animateCards() {
+    for (const card of $$("article", main)) {
+      const still = $("img", card);
+      const gif = GIFS[still.getAttribute("src").split("/").pop()];
+      if (!gif) continue;
+      // The picture itself, or the box around it, is the card's first layer.
+      const layer = still.parentElement === card ? still : still.parentElement;
+      let moving = null;
+      const play = () => {
+        if (moving) return;
+        moving = still.cloneNode();
+        moving.className = "object-cover transition-opacity duration-300 opacity-0";
+        const img = moving;
+        img.onload = () => img.classList.replace("opacity-0", "opacity-100");
+        img.src = gif;
+        layer.after(img);
+      };
+      const stop = () => { moving?.remove(); moving = null; };
+      card.onpointerenter = play;
+      card.onpointerleave = () => hover.matches && stop();
+      if (hover.matches) stop(); else play();
+    }
+  }
+
+  /* ---------------------------------- tabs ---------------------------------- */
+  let tab = new URLSearchParams(location.search).get("tab") === "people" ? "people" : "activities";
+
+  function placePill() {
+    const selected = $(`[data-section="${tab}"]`, bar);
+    pill.style.width = `${selected.offsetWidth}px`;
+    pill.style.transform = `translateX(${selected.offsetLeft}px)`;
+    if (!pill.dataset.ready) requestAnimationFrame(() => (pill.dataset.ready = "1"));
+  }
+
+  function setTab(next) {
+    const changed = next !== tab || !main.dataset.tab;
+    tab = next;
+    for (const b of $$("[data-section]", bar)) b.setAttribute("aria-pressed", b.dataset.section === tab);
+    if (changed) {
+      main.dataset.tab = tab;
+      main.replaceChildren(tpl("tab-" + tab));
+      paintHearts();
+      animateCards();
+    }
+    placePill();
+  }
+
+  /* --------------------------------- clicks --------------------------------- */
+  document.addEventListener("click", (e) => {
+    const section = e.target.closest("button[data-section]");
+    if (section) return setTab(section.dataset.section);
+    const heart = e.target.closest("[data-heart]");
+    if (heart) {
+      const h = HEARTS.find((x) => x.key === heart.dataset.heart);
+      return lists.length ? pickView(h) : createView(h, "Kinspeople in Toronto");
+    }
+    if (e.target.closest("[data-home]")) { e.preventDefault(); return setTab("activities"); }
+    // Pages that have not been moved over yet.
+    if (e.target.closest("[data-later]")) e.preventDefault();
+  });
+  document.addEventListener("keydown", (e) => e.key === "Escape" && modal && closeModal());
+  hover.addEventListener("change", animateCards);
+  new ResizeObserver(placePill).observe(bar);
+  setTab(tab);
+})();
