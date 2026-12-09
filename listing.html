@@ -1,0 +1,544 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Surrender Room · Kinsppl</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>/* Kinsperson components (kp-*), copied from the DS3 Components page. Values come from tokens.css. */
+.w{max-width:420px}.g{display:flex;flex-direction:column;gap:12px}.r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.kp{font-family:var(--font-sans);color:var(--ink);box-sizing:border-box}
+.kp *,.kp *::before,.kp *::after{box-sizing:border-box}
+.kp-btn{display:flex;align-items:center;justify-content:center;gap:10px;height:54px;width:100%;border-radius:999px;color:var(--ink);font:500 16px/20px var(--font-sans);cursor:pointer;padding:0 24px}
+.kp-btn.dark{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);color:var(--ink-on-dark);box-shadow:none;backdrop-filter:blur(12px)}
+.kp-btn.sos{background:var(--sos);border:0;color:var(--ink-on-dark);height:60px;font-size:18px;font-weight:600}
+.kp-btn:disabled{opacity:.45;cursor:default}
+.kp-btn img{height:22px;width:auto;display:block}
+.kp-link{display:flex;align-items:center;justify-content:center;height:46px;width:100%;border-radius:var(--radius-input);color:var(--ink);font:500 14px/20px var(--font-sans);cursor:pointer}
+.kp-ib{width:44px;height:44px;border-radius:50%;background:var(--icon-fill);color:var(--ink-on-dark);display:inline-flex;align-items:center;justify-content:center;border:0;box-shadow:var(--shadow-icon);cursor:pointer;flex:none}
+.kp-ib.light{background:linear-gradient(#FBFBFB 0,#F2F2F2 28%,#F6F6F6 62%,#FBFBFB 100%);border:1px solid #EBEBEB;color:var(--ink)}
+.kp-ib.round52{width:52px;height:52px}
+.kp-chip{height:36px;padding:0 14px;border-radius:var(--radius-chip);background:var(--chip);border:1px solid transparent;font:500 13px/18px var(--font-sans);color:var(--ink);white-space:nowrap;cursor:pointer}
+.kp-chip.on{background:var(--brand-tint);border-color:var(--brand);color:var(--brand)}
+.kp-tag{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border-radius:13px;font:600 12px/16px var(--font-sans);background:var(--brand-tint);color:var(--brand)}
+.kp-tag.neutral{background:var(--chip);color:var(--muted)}.kp-tag.ok{background:var(--success-tint);color:var(--success)}.kp-tag.wait{background:var(--warning-tint);color:var(--warning)}.kp-tag.bad{background:var(--danger-tint);color:var(--danger)}
+.kp-card{background:var(--surface);box-shadow:var(--shadow-card);border-radius:var(--radius-card);padding:16px}
+.kp-input{height:46px;width:100%;border-radius:var(--radius-input);border:1px solid var(--line);background:var(--white);padding:0 16px;font:400 14px/20px var(--font-sans);color:var(--ink)}
+.kp-input::placeholder{color:var(--muted)}
+.kp-label{font:600 14px/20px var(--font-sans);display:block;margin-bottom:8px}
+.kp-help{font:400 13px/18px var(--font-sans);color:var(--muted);margin-top:6px;display:block}
+.kp-mut{color:var(--muted);font-size:13px}
+.kp-photo{position:relative;border-radius:var(--radius-photo);overflow:hidden;background:var(--photo-ground)}
+.kp-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
+.kp-heart{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.55) linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,.05));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.95);color:var(--heart);padding:0;cursor:pointer}
+.kp-tabbar{display:flex;justify-content:space-around;padding:8px 12px 22px;background:var(--surface);border-top:1px solid var(--divider)}
+.kp-tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:56px;font:500 11px/14px var(--font-sans);color:var(--muted);background:none;border:0;padding:0 4px}
+.kp-tab.on{color:var(--ink);font-weight:600}
+.kp-sheet{background:var(--ground);border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;padding:20px 20px 28px;display:flex;flex-direction:column;gap:14px}
+.kp-bubble{max-width:78%;padding:10px 14px;border-radius:18px;font:400 14px/20px var(--font-sans)}
+.kp-bubble.me{align-self:flex-end;background:var(--brand);color:var(--ink-on-dark);border-bottom-right-radius:6px}
+.kp-bubble.them{align-self:flex-start;background:var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.08);border-bottom-left-radius:6px}
+.kp-sys{align-self:center;font:400 12px/16px var(--font-sans);color:var(--muted);background:var(--chip);padding:6px 12px;border-radius:12px;text-align:center}
+.kp-row{display:flex;gap:8px;align-items:center}
+.kp-line{display:flex;justify-content:space-between;font:400 14px/20px var(--font-sans)}
+.kp-btn,.kp-link,.kp-ib,.kp-chip{transition:background .15s ease,box-shadow .15s ease,border-color .15s ease}
+.kp-btn.dark:hover:not(:disabled){background:rgba(255,255,255,.16)}
+.kp-btn.sos:hover:not(:disabled){background:#A93226}
+.kp-ib:hover{background:#5C5C5C}
+.kp-ib.light:hover{background:linear-gradient(#F3F3F3 0,#E8E8E8 28%,#EDEDED 62%,#F3F3F3 100%)}
+.kp-chip:hover:not(.on){background:#D8D8DB}
+.kp-btn:focus-visible,.kp-ib:focus-visible,.kp-link:focus-visible,.kp-chip:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.kp-glass{background-image:linear-gradient(rgba(255,255,255,.72),rgba(255,255,255,.08) 45%,rgba(255,255,255,.42));border:1px solid rgba(255,255,255,.85);box-shadow:var(--shadow-glass),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.kp-side{width:240px;box-sizing:border-box;padding:28px 20px;display:flex;flex-direction:column;gap:28px;border-right:1px solid var(--divider);background:var(--ground)}
+.kp-nav{display:flex;align-items:center;gap:12px;height:46px;padding:0 14px;border-radius:23px;font:500 15px/20px var(--font-sans);color:var(--ink);text-decoration:none}
+.kp-nav.on{font-weight:600;background-color:var(--surface);background-image:linear-gradient(rgba(255,255,255,.72),rgba(255,255,255,.08) 45%,rgba(255,255,255,.42));border:1px solid rgba(255,255,255,.85);box-shadow:var(--shadow-card)}
+.kp-nav:hover:not(.on){background:#E8E8E8}
+.kp-cal{background:var(--white);border-radius:var(--radius-card);padding:16px;width:322px;box-sizing:border-box}
+.kp-cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font:600 15px/20px var(--font-sans)}
+.kp-cal-grid{display:grid;grid-template-columns:repeat(7,40px);gap:2px 0;justify-items:center}
+.kp-cal-dow{font:500 13px/18px var(--font-sans);color:var(--muted);text-align:center}
+.kp-day{width:40px;height:40px;border-radius:50%;border:1px solid transparent;background:transparent;font:500 14px/20px var(--font-sans);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.kp-day.ok{background:var(--white);border-color:var(--line)}
+.kp-day.ok:hover{background:var(--brand-wash);border-color:var(--brand)}
+.kp-day.today{text-decoration:underline;text-underline-offset:3px}
+.kp-day.on{background:var(--brand-tint);border-color:var(--brand);color:var(--brand);font-weight:600}
+.kp-day:disabled{color:#A8A8AC;cursor:default}
+.kp-wheel{position:relative;background:var(--white);border-radius:var(--radius-card);padding:0 16px;display:flex;justify-content:center;gap:6px;height:200px;box-sizing:border-box}
+.kp-wheel-band{position:absolute;left:10px;right:10px;top:80px;height:40px;border-radius:12px;background:var(--brand-tint);border:1px solid var(--brand);opacity:.7}
+.kp-wheel-col{height:200px;overflow:hidden;position:relative;z-index:1;text-align:center;font:400 17px/40px var(--font-sans);color:var(--ink)}
+.kp-wheel-col .r0{font:600 24px/40px var(--font-sans)}
+.kp-wheel-col .r1{font:400 20px/40px var(--font-sans);opacity:.5}
+.kp-wheel-col .r2{opacity:.25}
+.kp-wheel-col .u{font:500 14px/40px var(--font-sans);margin-left:4px;color:var(--heart)}
+.kp-wheel-fade{position:absolute;left:0;right:0;height:70px;z-index:2;pointer-events:none}
+.kp-wheel-fade.top{top:0;border-radius:20px 20px 0 0;background:linear-gradient(#fff,rgba(255,255,255,0))}
+.kp-wheel-fade.bot{bottom:0;border-radius:0 0 20px 20px;background:linear-gradient(rgba(255,255,255,0),#fff)}
+.kp-pin{display:flex;gap:12px}
+.kp-pin-d{width:64px;height:72px;border-radius:16px;background:var(--white);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font:600 32px/40px var(--font-sans);color:var(--ink);padding:0;text-align:center}
+.kp-map{position:relative;border-radius:var(--radius-card);overflow:hidden;background:var(--map-ground)}
+.kp-place{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:10px 14px;border-radius:16px;background:var(--surface);border:1px solid var(--divider);color:var(--ink);font-family:var(--font-sans);cursor:pointer;text-align:left}
+.kp-place:hover{background:var(--brand-wash)}
+.kp-place.on{background:var(--brand-tint);border-color:var(--brand)}
+/* buttons: lit, layered pills (from the button study) */
+:root{
+ --lit-neutral-rim:#fff;--lit-neutral-inner-rim:transparent;--lit-neutral-rim-top:2px;--lit-neutral-rim-bottom:1.66px;--lit-neutral-inner-rim-width:0px;
+ --lit-neutral-body:linear-gradient(180deg,#fdfdfd,#fafafa 2%,#f8f8f8 4.5%,#f6f6f6 8.5%,#f4f4f4 13%,#f2f2f2 18%,#f2f2f2 35%,#f4f4f4 43%,#f6f6f6 55%,#f6f6f6 83%,#f8f8f8 92%,#fafafa 96%,#fdfdfd 99%,#fefefe);
+ --lit-neutral-shadow:-1.33px 0 0 -.83px #a0a0a0,1.33px 0 0 -.83px #a0a0a0,0 0 0 .5px #d7d7d7,0px 6.5px 6px .5px #00000004;
+ --button-neutral-ink:#1a1a1a;--button-primary-ink:#fff;--button-info-ink:#4461a5;--button-positive-ink:#fff;--button-warning-ink:#7b6c2c;--button-negative-ink:#fff;
+ --states-bg-hover-inverted:#ffffff29;--states-bg-pressed-inverted:#ffffff14;
+ --info-body:linear-gradient(180deg,#d8e0eeb1 0,#cfd9eaa7 1px,#cad5e8a2 2px,#c7d3e79f 3px,#c5d1e69d 4px,#c3cfe59c 5px,#c1cee59a 6.5px,#c0cde499 8px,#c0cde499 calc(100% - 8px),#c1cee59a calc(100% - 6.5px),#c3cfe59c calc(100% - 5px),#c5d1e69d calc(100% - 4px),#c7d3e79f calc(100% - 3px),#cad5e8a2 calc(100% - 2px),#cfd9eaa7 calc(100% - 1px),#d8e0eeb1 calc(100% - 0px));
+ --info-shadow:-1.33px 0 0 -.83px #3c69beb3,1.33px 0 0 -.83px #3c69beb3,0 0 0 .55px #5082d299,0px 7px 11px .55px #5082d21f;
+ --pos-body:linear-gradient(180deg,#8db38db9 0,#7ba77cb1 1px,#71a173ad 2px,#6c9e6eab 3px,#689b6aaa 4px,#649966a8 5px,#629764a7 6.5px,#5f9561a6 8px,#5f9561a6 calc(100% - 8px),#629764a7 calc(100% - 6.5px),#649966a8 calc(100% - 5px),#689b6aaa calc(100% - 4px),#6c9e6eab calc(100% - 3px),#71a173ad calc(100% - 2px),#7ba77cb1 calc(100% - 1px),#8db38db9 calc(100% - 0px));
+ --pos-shadow:-1.33px 0 0 -.83px #19551ecc,1.33px 0 0 -.83px #19551ecc,0 0 0 .55px #1e5f23b8,0px 7px 11px .55px #1e5f2325;
+ --warn-body:linear-gradient(180deg,#f0edd2a1 0,#ede8c494 1px,#ebe5bc8c 2px,#e9e3b789 3px,#e8e2b486 4px,#e7e1b084 5px,#e7e0ae82 6.5px,#e6dfab80 8px,#e6dfab80 calc(100% - 8px),#e7e0ae82 calc(100% - 6.5px),#e7e1b084 calc(100% - 5px),#e8e2b486 calc(100% - 4px),#e9e3b789 calc(100% - 3px),#ebe5bc8c calc(100% - 2px),#ede8c494 calc(100% - 1px),#f0edd2a1 calc(100% - 0px));
+ --warn-shadow:-1.33px 0 0 -.83px #8c8232b3,1.33px 0 0 -.83px #8c8232b3,0 0 0 .55px #a69e5099,0px 7px 11px .55px #a69e501f;
+ --neg-body:linear-gradient(180deg,#de8172e1 0,#dc7564e3 1px,#da6e5de4 2px,#da6b59e5 3px,#d96956e5 4px,#d96654e5 5px,#d86552e6 6.5px,#d86350e6 8px,#d86350e6 calc(100% - 8px),#d86552e6 calc(100% - 6.5px),#d96654e5 calc(100% - 5px),#d96956e5 calc(100% - 4px),#da6b59e5 calc(100% - 3px),#da6e5de4 calc(100% - 2px),#dc7564e3 calc(100% - 1px),#de8172e1 calc(100% - 0px));
+ --neg-shadow:-1.33px 0 0 -.83px #b42823cc,1.33px 0 0 -.83px #b42823cc,0 0 0 .55px #be322dbf,0px 7px 11px .55px #be322d26;
+}
+.b{--button-ink:var(--button-info-ink);--button-bg:var(--info-body) padding-box;--button-border:0 solid #f5f6fad9;--button-border-y:1px;--button-shadow:var(--info-shadow);
+ --button-hover-bg:linear-gradient(var(--states-bg-hover-inverted),var(--states-bg-hover-inverted)) padding-box,var(--info-body) padding-box;
+ --button-press-bg:linear-gradient(var(--states-bg-pressed-inverted),var(--states-bg-pressed-inverted)) padding-box,var(--info-body) padding-box;
+ --button-layer-content:none;--button-before-inset:auto;--button-before-bg:transparent;--button-after-inset:auto;--button-after-bg:none;--button-after-hover-bg:var(--button-after-bg);--button-after-press-bg:var(--button-after-bg);
+ --button-radius:1000px;--button-height:40px;--button-padding-h:16px;--button-font-size:14px;--button-gap:6px;--button-min-width:120px;
+ position:relative;isolation:isolate;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:var(--button-gap);height:var(--button-height);min-width:var(--button-min-width);padding:0 var(--button-padding-h);
+ border:var(--button-border);border-top-width:var(--button-border-y);border-bottom-width:var(--button-border-y);border-radius:var(--button-radius);
+ font:500 var(--button-font-size)/1 "Inter",sans-serif;letter-spacing:-.01em;color:var(--button-ink);background:var(--button-bg);box-shadow:var(--button-shadow);cursor:pointer;
+ transition:box-shadow .2s ease,background-image .2s ease,transform .08s ease,color .3s ease;-webkit-user-select:none;user-select:none}
+.b:before,.b:after{content:var(--button-layer-content);position:absolute;border-radius:inherit;z-index:-1;pointer-events:none;transition:background-color .3s ease}
+.b:before{inset:var(--button-before-inset);background-color:var(--button-before-bg)}
+.b:after{inset:var(--button-after-inset);background:var(--button-after-bg)}
+.b:hover,.b.hov{background:var(--button-hover-bg)}.b:hover:after,.b.hov:after{background:var(--button-after-hover-bg)}
+.b:active,.b.prs{background:var(--button-press-bg);transform:scale(.985)}.b:active:after,.b.prs:after{background:var(--button-after-press-bg)}
+.b.compact{--button-min-width:0}
+.b.secondary{--button-ink:var(--button-neutral-ink);--button-bg:var(--lit-neutral-rim);--button-border:0;--button-border-y:0;--button-shadow:var(--lit-neutral-shadow);--button-hover-bg:var(--button-bg);--button-press-bg:var(--button-bg);
+ --button-layer-content:"";--button-before-inset:var(--lit-neutral-rim-top) 0 var(--lit-neutral-rim-bottom);--button-before-bg:var(--lit-neutral-inner-rim);
+ --button-after-inset:calc(var(--lit-neutral-rim-top) + var(--lit-neutral-inner-rim-width)) 0 calc(var(--lit-neutral-rim-bottom) + var(--lit-neutral-inner-rim-width));--button-after-bg:var(--lit-neutral-body);
+ --button-after-hover-bg:linear-gradient(var(--states-bg-hover-inverted),var(--states-bg-hover-inverted)),var(--lit-neutral-body);--button-after-press-bg:linear-gradient(var(--states-bg-pressed-inverted),var(--states-bg-pressed-inverted)),var(--lit-neutral-body)}
+.b.primary{--button-ink:var(--button-primary-ink);--button-bg:#0d0d0d;--button-border:0;--button-border-y:0;--button-shadow:0 0 0 .5px #404040,0 1.5px 3px #0000000f;--button-hover-bg:linear-gradient(var(--states-bg-hover-inverted),var(--states-bg-hover-inverted)),#0d0d0d;--button-press-bg:linear-gradient(var(--states-bg-pressed-inverted),var(--states-bg-pressed-inverted)),#0d0d0d}
+.b.tertiary{--button-ink:var(--button-neutral-ink);--button-bg:#00000014;--button-border:0;--button-border-y:0;--button-shadow:none;--button-hover-bg:#0000001f;--button-press-bg:#00000029}
+.b.pos{--button-ink:var(--button-positive-ink);--button-bg:var(--pos-body) padding-box;--button-border:0 solid #c8d9c7d9;--button-shadow:var(--pos-shadow);--button-hover-bg:linear-gradient(var(--states-bg-hover-inverted),var(--states-bg-hover-inverted)) padding-box,var(--pos-body) padding-box;--button-press-bg:linear-gradient(var(--states-bg-pressed-inverted),var(--states-bg-pressed-inverted)) padding-box,var(--pos-body) padding-box}
+.b.warn{--button-ink:var(--button-warning-ink);--button-bg:var(--warn-body) padding-box;--button-border:0 solid #fbfbf9d9;--button-shadow:var(--warn-shadow);--button-hover-bg:linear-gradient(var(--states-bg-hover-inverted),var(--states-bg-hover-inverted)) padding-box,var(--warn-body) padding-box;--button-press-bg:linear-gradient(var(--states-bg-pressed-inverted),var(--states-bg-pressed-inverted)) padding-box,var(--warn-body) padding-box}
+.b.neg{--button-ink:var(--button-negative-ink);--button-bg:var(--neg-body) padding-box;--button-border:0 solid #eab8afd9;--button-shadow:var(--neg-shadow);--button-hover-bg:linear-gradient(var(--states-bg-hover-inverted),var(--states-bg-hover-inverted)) padding-box,var(--neg-body) padding-box;--button-press-bg:linear-gradient(var(--states-bg-pressed-inverted),var(--states-bg-pressed-inverted)) padding-box,var(--neg-body) padding-box}
+.b.big{--button-height:48px;--button-font-size:16px;--button-padding-h:24px}
+/* kp-btn = the lit set: default is secondary, .primary is black, .danger is the tinted negative; .kp-link is tertiary */
+.kp-btn{border:0;border-top:2px solid #fff;border-bottom:1.66px solid #fff;background:var(--lit-neutral-body) padding-box;color:#1A1A1A;box-shadow:var(--lit-neutral-shadow);font-weight:500;letter-spacing:-.01em}
+.kp-btn:hover:not(:disabled){background:linear-gradient(#ffffff29,#ffffff29) padding-box,var(--lit-neutral-body) padding-box}
+.kp-btn.primary{border:0;background:#0d0d0d;color:#fff;box-shadow:0 0 0 .5px #404040,0 1.5px 3px #0000000f;font-weight:600}
+.kp-btn.primary:hover:not(:disabled){background:linear-gradient(#ffffff29,#ffffff29),#0d0d0d}
+.kp-btn.danger{border:0;border-top:1px solid #eab8afd9;border-bottom:1px solid #eab8afd9;background:var(--neg-body) padding-box;color:#fff;box-shadow:var(--neg-shadow);font-weight:600}
+.kp-link{background:#00000014;border:0;color:#1A1A1A}.kp-link:hover{background:#0000001f}
+
+/* ===== Kinsppl merge, Dec 2026 =====
+   Today's decisions, merged from the HTML design system (kinsppl/design-system) into this base.
+   Colours and font: background #F2F2F7, white cards, brand black, danger #B02A1B, SOS red only for SOS.
+   SF Pro on Apple devices, Inter everywhere else. No drop shadows anywhere except the neumorphic Lit pill. */
+:root{--font-sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",Inter,system-ui,sans-serif;--ground:#F2F2F7;--surface:#FFFFFF;--brand:#1A1A1A;--danger:#B02A1B;--shadow-card:none;--shadow-icon:none;--shadow-glass:none}
+.kp-card,.kp-ib,.kp-nav.on,.kp-heart,.kp-bubble.them{box-shadow:none}
+
+/* Button: heights 54 large (big), 44 default. Black primary, lit secondary, black text-only, danger #B02A1B.
+   No tertiary (third) button and no white buttons. No drop shadows. */
+.b{--button-height:44px;white-space:nowrap}
+.b,.b.pos,.b.warn{--button-shadow:none}
+.b.big{--button-height:54px}
+.b.secondary{--button-shadow:none}
+.b.primary{--button-shadow:0 0 0 .5px #404040}
+.b.neg{--button-bg:#B02A1B;--button-border:0;--button-border-y:0;--button-shadow:none;--button-ink:#FFFFFF;--button-hover-bg:#9A2417;--button-press-bg:#8C2115}
+.b.text{--button-bg:transparent;--button-border:0;--button-border-y:0;--button-shadow:none;--button-ink:#1A1A1A;--button-min-width:0;--button-hover-bg:transparent;--button-press-bg:transparent;text-decoration:underline;text-underline-offset:3px}
+.kp-btn{box-shadow:none}
+.kp-btn.primary{box-shadow:0 0 0 .5px #404040}
+.kp-btn.danger{background:#B02A1B;border:0;box-shadow:none;color:#fff}
+
+/* Glass pill (Liquid Glass): for anything fixed, sticky, floating or on top of something.
+   Plan B (every browser): grey see-through glass, regular blur. Plan A (Chrome engine): adds bending,
+   switched on by html[data-liquid-glass] after a support check, with the SVG filter #kp-lg-bend.
+   Picked = solid white with dark text. Sizes: small 36, default 41, circle 44, search 53. No drop shadow. */
+.glass-pill{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;height:41px;padding:0 18px;border-radius:9999px;box-sizing:border-box;border:1px solid rgb(255 255 255 / .16);color:#fff;font:400 17px/1 var(--font-sans);white-space:nowrap;cursor:pointer;background:rgb(36 36 36 / .46);-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);box-shadow:inset 1.5px 1.5px 1px rgb(255 255 255 / .55),inset -1px -1px 1px rgb(255 255 255 / .25)}
+html[data-liquid-glass] .glass-pill:not(.sel){backdrop-filter:url(#kp-lg-bend) blur(8px) saturate(140%)}
+html[data-liquid-glass] .glass-pill.search:not(.sel){backdrop-filter:url(#kp-lg-bend-search) blur(8px) saturate(140%)}
+html[data-liquid-glass] .glass-pill.circle:not(.sel){backdrop-filter:url(#kp-lg-bend-circle) blur(8px) saturate(140%)}
+.glass-pill.sel,.glass-pill[aria-pressed="true"]{background:#fff;color:#222;border-color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+.glass-pill.small{height:36px;padding:0 14px;font-size:14px}
+.glass-pill.circle{width:44px;height:44px;padding:0}
+.glass-pill.search{height:53px;width:100%;padding:0 8px 0 18px;justify-content:space-between}
+
+/* Lit pill: copied from the HTML design system. The filter size is the neumorphic pill for pills IN the page:
+   not picked sticks out, picked presses in. The only component with drop shadows. */
+.lit-pill {
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center;
+  height: 48px; padding: 0 32px; border: 0; border-radius: 9999px; cursor: pointer;
+  font: 600 15px/1 var(--font-sans); letter-spacing: -0.02em; color: #1a1a1a; background: #fff;
+  box-shadow: -1.33px 0 0 -0.83px #a0a0a0, 1.33px 0 0 -0.83px #a0a0a0, 0 0 0 0.5px #d7d7d7;
+  transition: transform 120ms ease;
+}
+.lit-pill::after {
+  content: ""; position: absolute; inset: 2px 0 1.66px; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(180deg, #fdfdfd, #fafafa 2%, #f8f8f8 4.5%, #f6f6f6 8.5%, #f4f4f4 13%, #f2f2f2 18%, #f2f2f2 35%, #f4f4f4 43%, #f6f6f6 55%, #f6f6f6 83%, #f8f8f8 92%, #fafafa 96%, #fdfdfd 99%, #fefefe);
+}
+  .lit-pill:hover::after { background: linear-gradient(#ffffff29, #ffffff29), linear-gradient(180deg, #fdfdfd, #f2f2f2 18%, #f2f2f2 35%, #f6f6f6 55%, #f6f6f6 83%, #fefefe); }
+.lit-pill:active { transform: scale(0.96); }
+.lit-pill.filter { height: 36px; padding: 0 16px; font-weight: 500; font-size: 14px; }
+.lit-pill[aria-pressed="true"] { color: #fff; background: #8e8e93; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25); }
+.lit-pill[aria-pressed="true"]::after { background: #8e8e93; }
+.lit-pill.filter{height:46px;padding:0 18px;font:400 17px/1 var(--font-sans);letter-spacing:-.01em;color:#222;background:linear-gradient(180deg,#F1F1F1 0%,#F6F6F6 40%,#FDFDFD 85%,#FEFEFE 100%);box-shadow:inset 0 1px 0 #FBFBFB,0 3px 0 #D5D5D5,0 7px 9px rgb(0 0 0 / .05)}
+.lit-pill.filter::after{display:none}
+.lit-pill.filter[aria-pressed="true"]{color:#222;background:#DFDEDC;box-shadow:inset 0 4px 5px rgb(0 0 0 / .20),inset 0 1px 1px rgb(0 0 0 / .12),0 2px 0 #FCFBF9}
+
+/* Ring button (animated): copied from the HTML design system. Special cases only; never the everyday primary.
+   Needs the ring script in components/RingButton/preview.html. Purple is never the primary. */
+.ws-cta {
+  --ring: conic-gradient(#999, #999);          /* filled in by JS every frame */
+  position: relative; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 0; border-radius: 999px;
+  color: #1e1e1e;
+  font-family: "Inter", "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-weight: 600; letter-spacing: -.025em;
+  text-decoration: none; white-space: nowrap; cursor: pointer;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  background: linear-gradient(180deg, #f9f9f9 6.19%, #f5f5f5 9.90%, #f4f4f4 12.37%, #f3f3f3 14.85%, #f2f2f2 17.33%, #f1f1f1 19.80%, #efefef 21.04%, #efefef 37.13%, #f1f1f1 38.37%, #f1f1f1 42.08%, #f4f4f4 64.36%, #f4f4f4 81.68%, #f5f5f5 84.16%, #f6f6f6 86.63%, #f8f8f8 90.35%, #f9f9f9 92.82%, #fbfbfb 95.30%, #fbfbfb 100%);
+  box-shadow: 0 4px 9px rgba(0, 0, 0, .035);
+  transition: transform 150ms cubic-bezier(.4, 0, .2, 1);
+}
+.ws-cta::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  padding: 3px;
+  background: var(--ring);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+.ws-cta:active { transform: scale(.95); }
+.ws-cta:focus-visible { outline: 2px solid #0b0b0b; outline-offset: 4px; }
+.ws-cta.cta-lg { height: 48px; padding: 0 24px; font-size: 17px; }
+.ws-cta.cta-md { height: 44px; padding: 0 16px; font-size: 14px; }
+.ws-cta.cta-block { width: 100%; }
+.ws-cta.ws-cta--purple { background: transparent; box-shadow: none; color: #fff; }
+</style><style>/* Generated from the Kinsppl Design System tokens.json. Do not edit by hand. */
+:root{--ground:#F2F2F7;--surface:#FFFFFF;--white:#FFFFFF;--ink:#2B2B2B;--ink-soft:#333333;--muted:#666666;--icon-fill:#707070;--chip:#E4E4E6;--line:#E2E2E2;--divider:#E6E6E6;--brand:#1A1A1A;--brand-tint:#FFFFFF;--brand-wash:#F7F7F7;--photo-ground:#C9CCD8;--success:#1F7A3E;--success-tint:#DDF0E3;--warning:#8A5A00;--warning-tint:#FBEFD2;--danger:#B02A1B;--danger-tint:#F8DEDA;--sos:#C0392B;--sos-wash:#FBEAE7;--ink-on-dark:#FFFFFF;--heart:#1A1A1A;--pin-selected:#000000;--map-ground:#EDEDF0;--map-water:#CFE0F2;--map-park:#DCEBDD;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:28px;--space-gutter:16px;--gutter-desktop:40px;--sidebar-width:240px;--aside-width:360px;--frame-gap:80px;--radius-sm:6px;--radius-photo:14px;--radius-chip:18px;--radius-card-phone:18px;--radius-card:20px;--radius-input:23px;--radius-button:27px;--radius-sheet:28px;--radius-round:50%;--font-sans:-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, sans-serif}
+.ty-display{font:600 32px/38px var(--font-sans)}
+.ty-state-title{font:600 26px/32px var(--font-sans)}
+.ty-browse-title{font:600 22px/28px var(--font-sans)}
+.ty-screen-title{font:600 20px/26px var(--font-sans)}
+.ty-card-title{font:600 18px/24px var(--font-sans)}
+.ty-section{font:600 15px/20px var(--font-sans)}
+.ty-body{font:400 14px/20px var(--font-sans)}
+.ty-body-strong{font:600 14px/20px var(--font-sans)}
+.ty-caption{font:400 13px/18px var(--font-sans)}
+.ty-small{font:400 12px/16px var(--font-sans)}
+.ty-tab-label{font:500 11px/14px var(--font-sans)}
+.ty-button{font:600 16px/20px var(--font-sans)}
+.ty-stat{font:300 30px/34px var(--font-sans)}
+.ty-timer{font:300 52px/56px var(--font-sans)}
+.ty-photo-name{font:500 26px/28px var(--font-sans)}
+.ty-wheel-selected{font:600 24px/40px var(--font-sans)}
+.ty-pin-digit{font:600 32px/40px var(--font-sans)}
+</style><style>
+body{margin:0;background:var(--ground);font-family:var(--font-sans);color:var(--ink)}
+a{color:var(--brand);text-decoration:none}
+.hr{height:1px;background:var(--divider)}
+.ph{background:var(--photo-ground);display:flex;align-items:center;justify-content:center;font:400 12px/16px var(--font-sans);color:var(--muted)}
+</style><script>(function(){var u=navigator.userAgent;if(!(/Chrome\//.test(u)&&!/iPhone|iPad|iPod/.test(u)&&window.CSS&&CSS.supports('backdrop-filter','url(#kp-lg-bend)')))return;var SVG='<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="kp-lg-bend" x="0" y="0" width="1" height="1" filterUnits="objectBoundingBox" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB"><feImage href="data:image/png;base64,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" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map"/><feGaussianBlur in="SourceGraphic" stdDeviation="0.02" result="b"/><feDisplacementMap in="b" in2="map" scale="0.17" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="kp-lg-bend-search" x="0" y="0" width="1" height="1" filterUnits="objectBoundingBox" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB"><feImage href="data:image/png;base64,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" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map"/><feGaussianBlur in="SourceGraphic" stdDeviation="0.02" result="b"/><feDisplacementMap in="b" in2="map" scale="0.12" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="kp-lg-bend-circle" x="0" y="0" width="1" height="1" filterUnits="objectBoundingBox" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB"><feImage href="data:image/png;base64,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" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map"/><feGaussianBlur in="SourceGraphic" stdDeviation="0.02" result="b"/><feDisplacementMap in="b" in2="map" scale="0.68" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>';function defs(){if(document.getElementById('kp-lg-bend'))return;var d=document.createElement('div');d.innerHTML=SVG;document.body.appendChild(d.firstChild)}function check(){var e=document.querySelector('.glass-pill'),on=true;if(e&&e.offsetWidth){on=Math.abs(e.getBoundingClientRect().width/e.offsetWidth-1)<0.02}document.documentElement.toggleAttribute('data-liquid-glass',on)}function go(){defs();check();setInterval(check,500)}if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',go)}else{go()}})();</script>
+<style>
+html,body{margin:0}body{background:var(--ground)}a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.v{display:none}.v>div{width:100%!important;max-width:100%!important;box-sizing:border-box}
+.v-phone>div{min-height:100dvh;height:auto!important;overflow:visible!important}
+@media (max-width:640px){.v-phone{display:block}}
+@media (min-width:641px) and (max-width:1099px){.v-tablet{display:block}}
+@media (min-width:1100px){.v-desk{display:block}}
+</style></head><body><div class="v v-phone"><div style="width:390px;min-height:2860px;box-sizing:border-box;background:var(--ground);font-family:var(--font-sans);color:var(--ink);display:flex;flex-direction:column">
+<div style="position:relative;height:340px">
+<div data-picture-slot class="ph" style="background:url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20400%20300%22%20preserveAspectRatio%3D%22xMidYMid%20slice%22%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22%23D9D9DE%22/%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22%238C8C95%22/%3E%3Crect%20y%3D%22210%22%20width%3D%22400%22%20height%3D%2290%22%20fill%3D%22%2374747D%22/%3E%3Crect%20x%3D%22150%22%20y%3D%2260%22%20width%3D%22100%22%20height%3D%22150%22%20rx%3D%224%22%20fill%3D%22%23A9A9B1%22/%3E%3Crect%20x%3D%2255%22%20y%3D%22206%22%20width%3D%2210%22%20height%3D%2234%22%20rx%3D%222%22%20fill%3D%22%23EDEDF0%22/%3E%3Cpath%20d%3D%22M60%20192%20q6%208%200%2012%20q-6%20-4%200%20-12z%22%20fill%3D%22%23F4F4F6%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%22198%22%20r%3D%2216%22%20fill%3D%22%23FFFFFF%22%20opacity%3D%22.35%22/%3E%3Crect%20x%3D%2290%22%20y%3D%22224%22%20width%3D%2210%22%20height%3D%2226%22%20rx%3D%222%22%20fill%3D%22%23EDEDF0%22/%3E%3Cpath%20d%3D%22M95%20210%20q6%208%200%2012%20q-6%20-4%200%20-12z%22%20fill%3D%22%23F4F4F6%22/%3E%3Ccircle%20cx%3D%2295%22%20cy%3D%22216%22%20r%3D%2216%22%20fill%3D%22%23FFFFFF%22%20opacity%3D%22.35%22/%3E%3Crect%20x%3D%22325%22%20y%3D%22206%22%20width%3D%2210%22%20height%3D%2234%22%20rx%3D%222%22%20fill%3D%22%23EDEDF0%22/%3E%3Cpath%20d%3D%22M330%20192%20q6%208%200%2012%20q-6%20-4%200%20-12z%22%20fill%3D%22%23F4F4F6%22/%3E%3Ccircle%20cx%3D%22330%22%20cy%3D%22198%22%20r%3D%2216%22%20fill%3D%22%23FFFFFF%22%20opacity%3D%22.35%22/%3E%3Crect%20x%3D%22295%22%20y%3D%22228%22%20width%3D%2210%22%20height%3D%2224%22%20rx%3D%222%22%20fill%3D%22%23EDEDF0%22/%3E%3Cpath%20d%3D%22M300%20214%20q6%208%200%2012%20q-6%20-4%200%20-12z%22%20fill%3D%22%23F4F4F6%22/%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22220%22%20r%3D%2216%22%20fill%3D%22%23FFFFFF%22%20opacity%3D%22.35%22/%3E%3Cg%20transform%3D%22translate%28185%20210%29%20scale%281%29%22%20fill%3D%22%235E5E67%22%3E%3Ccircle%20cx%3D%220%22%20cy%3D%22-58%22%20r%3D%2214%22/%3E%3Cpath%20d%3D%22M-22%200%20Q-22%20-40%200%20-40%20Q22%20-40%2022%200%20Z%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28220%20214%29%20scale%280.9%29%22%20fill%3D%22%235E5E67%22%3E%3Ccircle%20cx%3D%220%22%20cy%3D%22-58%22%20r%3D%2214%22/%3E%3Cpath%20d%3D%22M-22%200%20Q-22%20-40%200%20-40%20Q22%20-40%2022%200%20Z%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28255%20212%29%20scale%280.95%29%22%20fill%3D%22%235E5E67%22%3E%3Ccircle%20cx%3D%220%22%20cy%3D%22-58%22%20r%3D%2214%22/%3E%3Cpath%20d%3D%22M-22%200%20Q-22%20-40%200%20-40%20Q22%20-40%2022%200%20Z%22/%3E%3C/g%3E%3C/svg%3E') center/cover no-repeat;position:absolute;inset:0;font-size:13px" role="img" aria-label="Photo of the room"></div>
+<div style="position:absolute;top:52px;left:16px;right:16px;display:flex;justify-content:space-between">
+<a href="index.html" class="glass-pill circle" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></a>
+<div style="display:flex;gap:8px"><button class="glass-pill circle" aria-label="Share"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button><button class="glass-pill circle" aria-label="Save"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg></button></div>
+</div>
+<span class="glass-pill small" style="position:absolute;right:16px;bottom:44px">1 / 12</span>
+</div>
+<div class="kp-sheet" style="margin-top:-28px;position:relative;padding:28px 20px 24px;gap:24px;flex-grow:1">
+<div style="text-align:center"><h1 class="ty-state-title" style="margin:0;">The Surrender Room: a guided faith journey</h1><p class="ty-caption" style="color:var(--muted);margin:8px 0 0">Experience in Toronto · 20-minute journey · Groups of up to 14</p></div>
+<div class="kp-card" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;align-items:center;padding:16px 0">
+<div><div class="ty-stat" style="">20 min</div><div class="ty-small" style="color:var(--muted)">Journey</div></div>
+<div style="border-left:1px solid var(--line);border-right:1px solid var(--line)" class="ty-section">Open to everyone</div>
+<div><div class="ty-stat" style="">Free</div><div class="ty-small" style="color:var(--muted)">No cost</div></div>
+</div>
+<div style="display:flex;gap:16px;align-items:center"><div data-picture-slot class="ph" style="background:url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20400%20300%22%20preserveAspectRatio%3D%22xMidYMid%20slice%22%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22%23D9D9DE%22/%3E%3Ccircle%20cx%3D%22200%22%20cy%3D%22120%22%20r%3D%2248%22%20fill%3D%22%237E7E87%22/%3E%3Cpath%20d%3D%22M110%20300%20Q110%20190%20200%20190%20Q290%20190%20290%20300%20Z%22%20fill%3D%22%237E7E87%22/%3E%3Crect%20x%3D%22215%22%20y%3D%22235%22%20width%3D%2244%22%20height%3D%2222%22%20rx%3D%224%22%20fill%3D%22%23EDEDF0%22/%3E%3C/svg%3E') center/cover no-repeat;width:56px;height:56px;border-radius:50%;flex-shrink:0;font-size:11px" role="img" aria-label="Host"></div><div><div class="ty-section">Guided by [HOST NAME]</div><div class="ty-caption" style="color:var(--muted)">Room Guide · stays with your group the whole way</div></div></div>
+<div class="hr"></div>
+<div style="display:flex;flex-direction:column;gap:18px">
+<div><div class="ty-section">Like an escape room, but a journey</div><div class="ty-caption" style="color:var(--muted)">Solve easy clues together to open each stage. Nobody can fail.</div></div>
+<div><div class="ty-section">Open to everyone</div><div class="ty-caption" style="color:var(--muted)">Christian, curious or somewhere in between. Come alone or bring friends.</div></div>
+<div><div class="ty-section">A way out at any time</div><div class="ty-caption" style="color:var(--muted)">Step out to a guide whenever you need a moment. No questions asked.</div></div>
+</div>
+<div class="hr"></div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<h2 class="ty-screen-title" style="margin:0">What you'll do</h2>
+<p class="ty-body" style="margin:0;color:var(--ink-soft)">You walk in carrying something heavy. Over four stages, your group moves from that weight to letting it go, and ends in a quiet moment of surrender.</p>
+<div style="display:grid;grid-template-columns:repeat(1,minmax(0,1fr));gap:12px">
+<div class="kp-card"><div class="ty-section">1 · The Weight</div><div class="ty-caption" style="color:var(--muted)">Name what you are carrying, in a quiet, dim space.</div></div>
+<div class="kp-card"><div class="ty-section">2 · The Search</div><div class="ty-caption" style="color:var(--muted)">Piece together a story of being lost and found.</div></div>
+<div class="kp-card"><div class="ty-section">3 · Letting Go</div><div class="ty-caption" style="color:var(--muted)">Leave your weight at the cross. No one reads it.</div></div>
+<div class="kp-card"><div class="ty-section">4 · Surrender</div><div class="ty-caption" style="color:var(--muted)">A symbolic water moment, and the room fills with light.</div></div>
+</div>
+<div class="kp-card"><div class="ty-section">You leave with something</div><div class="ty-caption" style="color:var(--muted)">Add your word to the Memory Wall on the way out, and take a keepsake home.</div></div>
+</div>
+<div class="hr"></div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<h2 class="ty-screen-title" style="margin:0">Your visit, about 45 minutes</h2>
+<div style="display:grid;grid-template-columns:repeat(1,minmax(0,1fr));gap:12px">
+<div class="kp-card"><div class="ty-section">Arrive and check in · 15 min</div><div class="ty-caption" style="color:var(--muted)">The Lobby Host welcomes you and calls your group.</div></div>
+<div class="kp-card"><div class="ty-section">The journey · 20 min</div><div class="ty-caption" style="color:var(--muted)">Your Room Guide leads you through the four stages.</div></div>
+<div class="kp-card"><div class="ty-section">Reflect · 10 min</div><div class="ty-caption" style="color:var(--muted)">Sit with the After Guide to pray, talk or just be quiet.</div></div>
+</div>
+</div>
+<div class="hr"></div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<h2 class="ty-screen-title" style="margin:0">Good to know</h2>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<div class="kp-card"><div class="ty-small" style="color:var(--muted)">Emotion</div><div class="ty-section" style="margin-top:2px">Deep but gentle</div></div>
+<div class="kp-card"><div class="ty-small" style="color:var(--muted)">Physical</div><div class="ty-section" style="margin-top:2px">Light</div></div>
+<div class="kp-card"><div class="ty-small" style="color:var(--muted)">Puzzles</div><div class="ty-section" style="margin-top:2px">Easy, done together</div></div>
+<div class="kp-card"><div class="ty-small" style="color:var(--muted)">Group</div><div class="ty-section" style="margin-top:2px">Up to 14 people</div></div>
+</div>
+<p class="ty-caption" style="color:var(--muted);margin:0">Please arrive 15 minutes before your time. The address is shared after you book.</p>
+</div>
+<div class="hr"></div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<h2 class="ty-screen-title" style="margin:0">Choose a time</h2>
+<p class="ty-caption" style="color:var(--muted);margin:0">Date to be announced · A new group starts every 25 minutes</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px;padding:16px;border-radius:var(--radius-card);background:linear-gradient(180deg,#EFEFEF 0%,#F7F7F7 40%,#FFFFFF 100%)">
+<button class="lit-pill filter" aria-pressed="true">7:15 pm</button>
+<button class="lit-pill filter" aria-pressed="false">7:40 pm</button>
+<button class="lit-pill filter" aria-pressed="false">8:05 pm</button>
+<button class="lit-pill filter" aria-pressed="false">8:30 pm</button>
+<button class="lit-pill filter" aria-pressed="false">8:55 pm</button>
+<button class="lit-pill filter" aria-pressed="false">9:20 pm</button>
+<button class="lit-pill filter" aria-pressed="false">9:45 pm</button>
+<button class="lit-pill filter" aria-pressed="false">10:10 pm</button>
+<button class="lit-pill filter" aria-pressed="false">10:35 pm</button>
+</div>
+</div>
+<div class="hr"></div>
+<div style="display:flex;flex-direction:column;gap:16px">
+<h2 class="ty-screen-title" style="margin:0">First time? Start here</h2>
+<div style="display:grid;grid-template-columns:repeat(1,minmax(0,1fr));gap:18px 28px">
+<div><div class="ty-section">Do I need to be a Christian?</div><div class="ty-caption" style="color:var(--muted)">No. Everyone is welcome, whatever you believe.</div></div>
+<div><div class="ty-section">Will I have to pray or speak out loud?</div><div class="ty-caption" style="color:var(--muted)">Never. Everything you write or say is up to you.</div></div>
+<div><div class="ty-section">What if I get emotional?</div><div class="ty-caption" style="color:var(--muted)">That's okay. A guide is always close, and you can step out at any time.</div></div>
+<div><div class="ty-section">Will anyone pressure me to join a church?</div><div class="ty-caption" style="color:var(--muted)">No. There is no sign-up and no follow-up unless you ask.</div></div>
+<div><div class="ty-section">Can I come alone?</div><div class="ty-caption" style="color:var(--muted)">Yes. You will join a small group for the journey.</div></div>
+</div>
+</div>
+</div>
+<div style="background:var(--surface);border-top:1px solid var(--divider);padding:14px 20px 28px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+<div><div class="ty-section" style="">Free</div><div class="ty-caption" style="color:var(--muted)">Date to be announced · 7:15 pm</div></div>
+<button type="button" class="b primary big" onclick="openBook()">Reserve</button>
+</div>
+</div></div><div class="v v-tablet"><div style="width:768px;min-height:2280px;box-sizing:border-box;background:var(--ground);font-family:var(--font-sans);color:var(--ink);display:flex;flex-direction:column">
+<div style="position:relative;display:grid;grid-template-columns:2fr 1fr;gap:6px;height:380px">
+<div data-picture-slot class="ph" style="background:url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20400%20300%22%20preserveAspectRatio%3D%22xMidYMid%20slice%22%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22%23D9D9DE%22/%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22%238C8C95%22/%3E%3Crect%20y%3D%22210%22%20width%3D%22400%22%20height%3D%2290%22%20fill%3D%22%2374747D%22/%3E%3Crect%20x%3D%22150%22%20y%3D%2260%22%20width%3D%22100%22%20height%3D%22150%22%20rx%3D%224%22%20fill%3D%22%23A9A9B1%22/%3E%3Crect%20x%3D%2255%22%20y%3D%22206%22%20width%3D%2210%22%20height%3D%2234%22%20rx%3D%222%22%20fill%3D%22%23EDEDF0%22/%3E%3Cpath%20d%3D%22M60%20192%20q6%208%200%2012%20q-6%20-4%200%20-12z%22%20fill%3D%22%23F4F4F6%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%22198%22%20r%3D%2216%22%20fill%3D%22%23FFFFFF%22%20opacity%3D%22.35%22/%3E%3Crect%20x%3D%2290%22%20y%3D%22224%22%20width%3D%2210%22%20height%3D%2226%22%20rx%3D%222%22%20fill%3D%22%23EDEDF0%22/%3E%3Cpath%20d%3D%22M95%20210%20q6%208%200%2012%20q-6%20-4%200%20-12z%22%20fill%3D%22%23F4F4F6%22/%3E%3Ccircle%20cx%3D%2295%22%20cy%3D%22216%22%20r%3D%2216%22%20fill%3D%22%23FFFFFF%22%20opacity%3D%22.35%22/%3E%3Crect%20x%3D%22325%22%20y%3D%22206%22%20width%3D%2210%22%20height%3D%2234%22%20rx%3D%222%22%20fill%3D%22%23EDEDF0%22/%3E%3Cpath%20d%3D%22M330%20192%20q6%208%200%2012%20q-6%20-4%200%20-12z%22%20fill%3D%22%23F4F4F6%22/%3E%3Ccircle%20cx%3D%22330%22%20cy%3D%22198%22%20r%3D%2216%22%20fill%3D%22%23FFFFFF%22%20opacity%3D%22.35%22/%3E%3Crect%20x%3D%22295%22%20y%3D%22228%22%20width%3D%2210%22%20height%3D%2224%22%20rx%3D%222%22%20fill%3D%22%23EDEDF0%22/%3E%3Cpath%20d%3D%22M300%20214%20q6%208%200%2012%20q-6%20-4%200%20-12z%22%20fill%3D%22%23F4F4F6%22/%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22220%22%20r%3D%2216%22%20fill%3D%22%23FFFFFF%22%20opacity%3D%22.35%22/%3E%3Cg%20transform%3D%22translate%28185%20210%29%20scale%281%29%22%20fill%3D%22%235E5E67%22%3E%3Ccircle%20cx%3D%220%22%20cy%3D%22-58%22%20r%3D%2214%22/%3E%3Cpath%20d%3D%22M-22%200%20Q-22%20-40%200%20-40%20Q22%20-40%2022%200%20Z%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28220%20214%29%20scale%280.9%29%22%20fill%3D%22%235E5E67%22%3E%3Ccircle%20cx%3D%220%22%20cy%3D%22-58%22%20r%3D%2214%22/%3E%3Cpath%20d%3D%22M-22%200%20Q-22%20-40%200%20-40%20Q22%20-40%2022%200%20Z%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28255%20212%29%20scale%280.95%29%22%20fill%3D%22%235E5E67%22%3E%3Ccircle%20cx%3D%220%22%20cy%3D%22-58%22%20r%3D%2214%22/%3E%3Cpath%20d%3D%22M-22%200%20Q-22%20-40%200%20-40%20Q22%20-40%2022%200%20Z%22/%3E%3C/g%3E%3C/svg%3E') center/cover no-repeat;width:100%;height:100%" role="img" aria-label="Main photo of the room"></div>
+<div data-picture-slot class="ph" style="background:url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20400%20300%22%20preserveAspectRatio%3D%22xMidYMid%20slice%22%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22%23D9D9DE%22/%3E%3Crect%20y%3D%22220%22%20width%3D%22400%22%20height%3D%2280%22%20fill%3D%22%23B5B5BC%22/%3E%3Cpath%20d%3D%22M120%20222%20Q110%20160%20170%20150%20Q240%20140%20270%20180%20Q290%20222%20260%20222%20Z%22%20fill%3D%22%237E7E87%22/%3E%3Cpath%20d%3D%22M150%20175%20q30%20-10%2060%200%22%20stroke%3D%22%2355555E%22%20stroke-width%3D%224%22%20fill%3D%22none%22/%3E%3Cg%20transform%3D%22translate%28320%20222%29%20scale%280.9%29%22%20fill%3D%22%2355555E%22%3E%3Ccircle%20cx%3D%220%22%20cy%3D%22-58%22%20r%3D%2214%22/%3E%3Cpath%20d%3D%22M-22%200%20Q-22%20-40%200%20-40%20Q22%20-40%2022%200%20Z%22/%3E%3C/g%3E%3C/svg%3E') center/cover no-repeat;width:100%;height:100%" role="img" aria-label="Photo"></div>
+<div style="position:absolute;top:40px;left:24px;right:24px;display:flex;justify-content:space-between">
+<a href="index.html" class="glass-pill circle" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></a>
+<div style="display:flex;gap:8px"><button class="glass-pill circle" aria-label="Share"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button><button class="glass-pill circle" aria-label="Save"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg></button></div>
+</div>
+<span class="glass-pill small" style="position:absolute;right:24px;bottom:44px">1 / 12</span>
+</div>
+<div class="kp-sheet" style="margin-top:-28px;position:relative;padding:32px 48px;gap:24px;flex-grow:1">
+<div style="text-align:center"><h1 class="ty-state-title" style="margin:0;">The Surrender Room: a guided faith journey</h1><p class="ty-caption" style="color:var(--muted);margin:8px 0 0">Experience in Toronto · 20-minute journey · Groups of up to 14</p></div>
+<div class="kp-card" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;align-items:center;padding:16px 0">
+<div><div class="ty-stat" style="">20 min</div><div class="ty-small" style="color:var(--muted)">Journey</div></div>
+<div style="border-left:1px solid var(--line);border-right:1px solid var(--line)" class="ty-section">Open to everyone</div>
+<div><div class="ty-stat" style="">Free</div><div class="ty-small" style="color:var(--muted)">No cost</div></div>
+</div>
+<div style="display:flex;gap:16px;align-items:center"><div data-picture-slot class="ph" style="background:url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20400%20300%22%20preserveAspectRatio%3D%22xMidYMid%20slice%22%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22%23D9D9DE%22/%3E%3Ccircle%20cx%3D%22200%22%20cy%3D%22120%22%20r%3D%2248%22%20fill%3D%22%237E7E87%22/%3E%3Cpath%20d%3D%22M110%20300%20Q110%20190%20200%20190%20Q290%20190%20290%20300%20Z%22%20fill%3D%22%237E7E87%22/%3E%3Crect%20x%3D%22215%22%20y%3D%22235%22%20width%3D%2244%22%20height%3D%2222%22%20rx%3D%224%22%20fill%3D%22%23EDEDF0%22/%3E%3C/svg%3E') center/cover no-repeat;width:56px;height:56px;border-radius:50%;flex-shrink:0;font-size:11px" role="img" aria-label="Host"></div><div><div class="ty-section">Guided by [HOST NAME]</div><div class="ty-caption" style="color:var(--muted)">Room Guide · stays with your group the whole way</div></div></div>
+<div class="hr"></div>
+<div style="display:flex;flex-direction:column;gap:18px">
+<div><div class="ty-section">Like an escape room, but a journey</div><div class="ty-caption" style="color:var(--muted)">Solve easy clues together to open each stage. Nobody can fail.</div></div>
+<div><div class="ty-section">Open to everyone</div><div class="ty-caption" style="color:var(--muted)">Christian, curious or somewhere in between. Come alone or bring friends.</div></div>
+<div><div class="ty-section">A way out at any time</div><div class="ty-caption" style="color:var(--muted)">Step out to a guide whenever you need a moment. No questions asked.</div></div>
+</div>
+<div class="hr"></div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<h2 class="ty-screen-title" style="margin:0">What you'll do</h2>
+<p class="ty-body" style="margin:0;color:var(--ink-soft)">You walk in carrying something heavy. Over four stages, your group moves from that weight to letting it go, and ends in a quiet moment of surrender.</p>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<div class="kp-card"><div class="ty-section">1 · The Weight</div><div class="ty-caption" style="color:var(--muted)">Name what you are carrying, in a quiet, dim space.</div></div>
+<div class="kp-card"><div class="ty-section">2 · The Search</div><div class="ty-caption" style="color:var(--muted)">Piece together a story of being lost and found.</div></div>
+<div class="kp-card"><div class="ty-section">3 · Letting Go</div><div class="ty-caption" style="color:var(--muted)">Leave your weight at the cross. No one reads it.</div></div>
+<div class="kp-card"><div class="ty-section">4 · Surrender</div><div class="ty-caption" style="color:var(--muted)">A symbolic water moment, and the room fills with light.</div></div>
+</div>
+<div class="kp-card"><div class="ty-section">You leave with something</div><div class="ty-caption" style="color:var(--muted)">Add your word to the Memory Wall on the way out, and take a keepsake home.</div></div>
+</div>
+<div class="hr"></div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<h2 class="ty-screen-title" style="margin:0">Your visit, about 45 minutes</h2>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+<div class="kp-card"><div class="ty-section">Arrive and check in · 15 min</div><div class="ty-caption" style="color:var(--muted)">The Lobby Host welcomes you and calls your group.</div></div>
+<div class="kp-card"><div class="ty-section">The journey · 20 min</div><div class="ty-caption" style="color:var(--muted)">Your Room Guide leads you through the four stages.</div></div>
+<div class="kp-card"><div class="ty-section">Reflect · 10 min</div><div class="ty-caption" style="color:var(--muted)">Sit with the After Guide to pray, talk or just be quiet.</div></div>
+</div>
+</div>
+<div class="hr"></div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<h2 class="ty-screen-title" style="margin:0">Good to know</h2>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+<div class="kp-card"><div class="ty-small" style="color:var(--muted)">Emotion</div><div class="ty-section" style="margin-top:2px">Deep but gentle</div></div>
+<div class="kp-card"><div class="ty-small" style="color:var(--muted)">Physical</div><div class="ty-section" style="margin-top:2px">Light</div></div>
+<div class="kp-card"><div class="ty-small" style="color:var(--muted)">Puzzles</div><div class="ty-section" style="margin-top:2px">Easy, done together</div></div>
+<div class="kp-card"><div class="ty-small" style="color:var(--muted)">Group</div><div class="ty-section" style="margin-top:2px">Up to 14 people</div></div>
+</div>
+<p class="ty-caption" style="color:var(--muted);margin:0">Please arrive 15 minutes before your time. The address is shared after you book.</p>
+</div>
+<div class="hr"></div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<h2 class="ty-screen-title" style="margin:0">Choose a time</h2>
+<p class="ty-caption" style="color:var(--muted);margin:0">Date to be announced · A new group starts every 25 minutes</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px;padding:16px;border-radius:var(--radius-card);background:linear-gradient(180deg,#EFEFEF 0%,#F7F7F7 40%,#FFFFFF 100%)">
+<button class="lit-pill filter" aria-pressed="true">7:15 pm</button>
+<button class="lit-pill filter" aria-pressed="false">7:40 pm</button>
+<button class="lit-pill filter" aria-pressed="false">8:05 pm</button>
+<button class="lit-pill filter" aria-pressed="false">8:30 pm</button>
+<button class="lit-pill filter" aria-pressed="false">8:55 pm</button>
+<button class="lit-pill filter" aria-pressed="false">9:20 pm</button>
+<button class="lit-pill filter" aria-pressed="false">9:45 pm</button>
+<button class="lit-pill filter" aria-pressed="false">10:10 pm</button>
+<button class="lit-pill filter" aria-pressed="false">10:35 pm</button>
+</div>
+</div>
+<div class="hr"></div>
+<div style="display:flex;flex-direction:column;gap:16px">
+<h2 class="ty-screen-title" style="margin:0">First time? Start here</h2>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px">
+<div><div class="ty-section">Do I need to be a Christian?</div><div class="ty-caption" style="color:var(--muted)">No. Everyone is welcome, whatever you believe.</div></div>
+<div><div class="ty-section">Will I have to pray or speak out loud?</div><div class="ty-caption" style="color:var(--muted)">Never. Everything you write or say is up to you.</div></div>
+<div><div class="ty-section">What if I get emotional?</div><div class="ty-caption" style="color:var(--muted)">That's okay. A guide is always close, and you can step out at any time.</div></div>
+<div><div class="ty-section">Will anyone pressure me to join a church?</div><div class="ty-caption" style="color:var(--muted)">No. There is no sign-up and no follow-up unless you ask.</div></div>
+<div><div class="ty-section">Can I come alone?</div><div class="ty-caption" style="color:var(--muted)">Yes. You will join a small group for the journey.</div></div>
+</div>
+</div>
+</div>
+<div style="background:var(--surface);border-top:1px solid var(--divider);padding:14px 48px 28px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+<div><div class="ty-section" style="">Free</div><div class="ty-caption" style="color:var(--muted)">Date to be announced · 7:15 pm</div></div>
+<button type="button" class="b primary big" onclick="openBook()">Reserve</button>
+</div>
+</div></div><div class="v v-desk"><div style="width:100%;min-height:2360px;box-sizing:border-box;background:var(--ground);font-family:var(--font-sans);color:var(--ink);display:flex">
+<aside class="kp-side" style="flex:none;min-height:100%">
+<a href="index.html" class="ty-card-title" style="color:var(--ink);margin-left:6px">Kinsppl</a>
+<nav style="display:flex;flex-direction:column;gap:4px">
+<a class="kp-nav on" href="index.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>Experiences</a>
+<a class="kp-nav" href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Kinships</a>
+<a class="kp-nav" href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>Saved</a>
+<a class="kp-nav" href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Bookings</a>
+<a class="kp-nav" href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Messages</a>
+</nav>
+</aside>
+<main style="flex:1;min-width:0;padding:28px 40px 64px;box-sizing:border-box;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
+<div><h1 class="ty-state-title" style="margin:0;">The Surrender Room: a guided faith journey</h1><p class="ty-caption" style="color:var(--muted);margin:6px 0 0">Experience in Toronto · 20-minute journey · Groups of up to 14</p></div>
+<div style="display:flex;gap:8px"><button class="b secondary compact"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Share</button><button class="b secondary compact"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>Save</button></div>
+</div>
+<div style="position:relative;display:grid;grid-template-columns:2fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:8px;height:420px;border-radius:20px;overflow:hidden">
+<div data-picture-slot class="ph" style="background:url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20400%20300%22%20preserveAspectRatio%3D%22xMidYMid%20slice%22%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22%23D9D9DE%22/%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22%238C8C95%22/%3E%3Crect%20y%3D%22210%22%20width%3D%22400%22%20height%3D%2290%22%20fill%3D%22%2374747D%22/%3E%3Crect%20x%3D%22150%22%20y%3D%2260%22%20width%3D%22100%22%20height%3D%22150%22%20rx%3D%224%22%20fill%3D%22%23A9A9B1%22/%3E%3Crect%20x%3D%2255%22%20y%3D%22206%22%20width%3D%2210%22%20height%3D%2234%22%20rx%3D%222%22%20fill%3D%22%23EDEDF0%22/%3E%3Cpath%20d%3D%22M60%20192%20q6%208%200%2012%20q-6%20-4%200%20-12z%22%20fill%3D%22%23F4F4F6%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%22198%22%20r%3D%2216%22%20fill%3D%22%23FFFFFF%22%20opacity%3D%22.35%22/%3E%3Crect%20x%3D%2290%22%20y%3D%22224%22%20width%3D%2210%22%20height%3D%2226%22%20rx%3D%222%22%20fill%3D%22%23EDEDF0%22/%3E%3Cpath%20d%3D%22M95%20210%20q6%208%200%2012%20q-6%20-4%200%20-12z%22%20fill%3D%22%23F4F4F6%22/%3E%3Ccircle%20cx%3D%2295%22%20cy%3D%22216%22%20r%3D%2216%22%20fill%3D%22%23FFFFFF%22%20opacity%3D%22.35%22/%3E%3Crect%20x%3D%22325%22%20y%3D%22206%22%20width%3D%2210%22%20height%3D%2234%22%20rx%3D%222%22%20fill%3D%22%23EDEDF0%22/%3E%3Cpath%20d%3D%22M330%20192%20q6%208%200%2012%20q-6%20-4%200%20-12z%22%20fill%3D%22%23F4F4F6%22/%3E%3Ccircle%20cx%3D%22330%22%20cy%3D%22198%22%20r%3D%2216%22%20fill%3D%22%23FFFFFF%22%20opacity%3D%22.35%22/%3E%3Crect%20x%3D%22295%22%20y%3D%22228%22%20width%3D%2210%22%20height%3D%2224%22%20rx%3D%222%22%20fill%3D%22%23EDEDF0%22/%3E%3Cpath%20d%3D%22M300%20214%20q6%208%200%2012%20q-6%20-4%200%20-12z%22%20fill%3D%22%23F4F4F6%22/%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22220%22%20r%3D%2216%22%20fill%3D%22%23FFFFFF%22%20opacity%3D%22.35%22/%3E%3Cg%20transform%3D%22translate%28185%20210%29%20scale%281%29%22%20fill%3D%22%235E5E67%22%3E%3Ccircle%20cx%3D%220%22%20cy%3D%22-58%22%20r%3D%2214%22/%3E%3Cpath%20d%3D%22M-22%200%20Q-22%20-40%200%20-40%20Q22%20-40%2022%200%20Z%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28220%20214%29%20scale%280.9%29%22%20fill%3D%22%235E5E67%22%3E%3Ccircle%20cx%3D%220%22%20cy%3D%22-58%22%20r%3D%2214%22/%3E%3Cpath%20d%3D%22M-22%200%20Q-22%20-40%200%20-40%20Q22%20-40%2022%200%20Z%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28255%20212%29%20scale%280.95%29%22%20fill%3D%22%235E5E67%22%3E%3Ccircle%20cx%3D%220%22%20cy%3D%22-58%22%20r%3D%2214%22/%3E%3Cpath%20d%3D%22M-22%200%20Q-22%20-40%200%20-40%20Q22%20-40%2022%200%20Z%22/%3E%3C/g%3E%3C/svg%3E') center/cover no-repeat;grid-row:1 / 3;width:100%;height:100%" role="img" aria-label="Main photo of the room"></div>
+<div data-picture-slot class="ph" style="background:url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20400%20300%22%20preserveAspectRatio%3D%22xMidYMid%20slice%22%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22%23D9D9DE%22/%3E%3Crect%20y%3D%22220%22%20width%3D%22400%22%20height%3D%2280%22%20fill%3D%22%23B5B5BC%22/%3E%3Cpath%20d%3D%22M120%20222%20Q110%20160%20170%20150%20Q240%20140%20270%20180%20Q290%20222%20260%20222%20Z%22%20fill%3D%22%237E7E87%22/%3E%3Cpath%20d%3D%22M150%20175%20q30%20-10%2060%200%22%20stroke%3D%22%2355555E%22%20stroke-width%3D%224%22%20fill%3D%22none%22/%3E%3Cg%20transform%3D%22translate%28320%20222%29%20scale%280.9%29%22%20fill%3D%22%2355555E%22%3E%3Ccircle%20cx%3D%220%22%20cy%3D%22-58%22%20r%3D%2214%22/%3E%3Cpath%20d%3D%22M-22%200%20Q-22%20-40%200%20-40%20Q22%20-40%2022%200%20Z%22/%3E%3C/g%3E%3C/svg%3E') center/cover no-repeat;width:100%;height:100%" role="img" aria-label="Photo"></div>
+<div data-picture-slot class="ph" style="background:url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20400%20300%22%20preserveAspectRatio%3D%22xMidYMid%20slice%22%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22%23D9D9DE%22/%3E%3Crect%20x%3D%2240%22%20y%3D%22150%22%20width%3D%22320%22%20height%3D%22110%22%20rx%3D%2210%22%20fill%3D%22%23B5B5BC%22/%3E%3Crect%20x%3D%2280%22%20y%3D%22170%22%20width%3D%2270%22%20height%3D%2250%22%20rx%3D%224%22%20fill%3D%22%23EDEDF0%22%20transform%3D%22rotate%28-8%20115%20195%29%22/%3E%3Crect%20x%3D%22175%22%20y%3D%22165%22%20width%3D%2270%22%20height%3D%2250%22%20rx%3D%224%22%20fill%3D%22%23EDEDF0%22%20transform%3D%22rotate%285%20210%20190%29%22/%3E%3Crect%20x%3D%22265%22%20y%3D%22175%22%20width%3D%2260%22%20height%3D%2245%22%20rx%3D%224%22%20fill%3D%22%23EDEDF0%22%20transform%3D%22rotate%28-4%20295%20197%29%22/%3E%3Ccircle%20cx%3D%22230%22%20cy%3D%22200%22%20r%3D%2222%22%20fill%3D%22none%22%20stroke%3D%22%2355555E%22%20stroke-width%3D%226%22/%3E%3Cpath%20d%3D%22M246%20216%20l22%2022%22%20stroke%3D%22%2355555E%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E') center/cover no-repeat;width:100%;height:100%" role="img" aria-label="Photo"></div>
+<div data-picture-slot class="ph" style="background:url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20400%20300%22%20preserveAspectRatio%3D%22xMidYMid%20slice%22%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22%23D9D9DE%22/%3E%3Cpath%20d%3D%22M140%2070%20q20%20-10%2040%200%20l30%2030%20q8%2010%20-4%2014%20l-40%20-6%20q-30%20-4%20-26%20-38z%22%20fill%3D%22%237E7E87%22/%3E%3Crect%20x%3D%22190%22%20y%3D%22150%22%20width%3D%2260%22%20height%3D%2244%22%20rx%3D%223%22%20fill%3D%22%23EDEDF0%22%20transform%3D%22rotate%2814%20220%20172%29%22/%3E%3Cpath%20d%3D%22M200%20165%20h36%20M200%20175%20h28%22%20stroke%3D%22%23B5B5BC%22%20stroke-width%3D%223%22%20transform%3D%22rotate%2814%20220%20172%29%22/%3E%3Cpath%20d%3D%22M160%20240%20h80%22%20stroke%3D%22%23B5B5BC%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M215%20205%20v20%20M228%20210%20v14%22%20stroke%3D%22%23B5B5BC%22%20stroke-width%3D%223%22%20stroke-dasharray%3D%223%205%22/%3E%3C/svg%3E') center/cover no-repeat;width:100%;height:100%" role="img" aria-label="Photo"></div>
+<div data-picture-slot class="ph" style="background:url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20400%20300%22%20preserveAspectRatio%3D%22xMidYMid%20slice%22%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22%23D9D9DE%22/%3E%3Crect%20y%3D%22200%22%20width%3D%22400%22%20height%3D%22100%22%20fill%3D%22%23B5B5BC%22/%3E%3Cellipse%20cx%3D%22200%22%20cy%3D%22232%22%20rx%3D%22120%22%20ry%3D%2224%22%20fill%3D%22%23C6C6CD%22/%3E%3Crect%20x%3D%22195%22%20y%3D%22214%22%20width%3D%2210%22%20height%3D%2222%22%20rx%3D%222%22%20fill%3D%22%23EDEDF0%22/%3E%3Cpath%20d%3D%22M200%20200%20q6%208%200%2012%20q-6%20-4%200%20-12z%22%20fill%3D%22%23F4F4F6%22/%3E%3Ccircle%20cx%3D%22200%22%20cy%3D%22206%22%20r%3D%2216%22%20fill%3D%22%23FFFFFF%22%20opacity%3D%22.35%22/%3E%3Cg%20transform%3D%22translate%28110%20225%29%20scale%280.85%29%22%20fill%3D%22%237E7E87%22%3E%3Ccircle%20cx%3D%220%22%20cy%3D%22-58%22%20r%3D%2214%22/%3E%3Cpath%20d%3D%22M-22%200%20Q-22%20-40%200%20-40%20Q22%20-40%2022%200%20Z%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28160%20212%29%20scale%280.75%29%22%20fill%3D%22%237E7E87%22%3E%3Ccircle%20cx%3D%220%22%20cy%3D%22-58%22%20r%3D%2214%22/%3E%3Cpath%20d%3D%22M-22%200%20Q-22%20-40%200%20-40%20Q22%20-40%2022%200%20Z%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28240%20212%29%20scale%280.75%29%22%20fill%3D%22%237E7E87%22%3E%3Ccircle%20cx%3D%220%22%20cy%3D%22-58%22%20r%3D%2214%22/%3E%3Cpath%20d%3D%22M-22%200%20Q-22%20-40%200%20-40%20Q22%20-40%2022%200%20Z%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28290%20225%29%20scale%280.85%29%22%20fill%3D%22%237E7E87%22%3E%3Ccircle%20cx%3D%220%22%20cy%3D%22-58%22%20r%3D%2214%22/%3E%3Cpath%20d%3D%22M-22%200%20Q-22%20-40%200%20-40%20Q22%20-40%2022%200%20Z%22/%3E%3C/g%3E%3C/svg%3E') center/cover no-repeat;width:100%;height:100%" role="img" aria-label="Photo"></div>
+<button class="glass-pill small" style="position:absolute;right:16px;bottom:16px">Show all photos</button>
+</div>
+<div style="display:flex;gap:28px;align-items:flex-start">
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:24px">
+<div class="kp-card" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;align-items:center;padding:16px 0">
+<div><div class="ty-stat" style="">20 min</div><div class="ty-small" style="color:var(--muted)">Journey</div></div>
+<div style="border-left:1px solid var(--line);border-right:1px solid var(--line)" class="ty-section">Open to everyone</div>
+<div><div class="ty-stat" style="">Free</div><div class="ty-small" style="color:var(--muted)">No cost</div></div>
+</div>
+<div style="display:flex;gap:16px;align-items:center"><div data-picture-slot class="ph" style="background:url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20400%20300%22%20preserveAspectRatio%3D%22xMidYMid%20slice%22%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22%23D9D9DE%22/%3E%3Ccircle%20cx%3D%22200%22%20cy%3D%22120%22%20r%3D%2248%22%20fill%3D%22%237E7E87%22/%3E%3Cpath%20d%3D%22M110%20300%20Q110%20190%20200%20190%20Q290%20190%20290%20300%20Z%22%20fill%3D%22%237E7E87%22/%3E%3Crect%20x%3D%22215%22%20y%3D%22235%22%20width%3D%2244%22%20height%3D%2222%22%20rx%3D%224%22%20fill%3D%22%23EDEDF0%22/%3E%3C/svg%3E') center/cover no-repeat;width:56px;height:56px;border-radius:50%;flex-shrink:0;font-size:11px" role="img" aria-label="Host"></div><div><div class="ty-section">Guided by [HOST NAME]</div><div class="ty-caption" style="color:var(--muted)">Room Guide · stays with your group the whole way</div></div></div>
+<div class="hr"></div>
+<div style="display:flex;flex-direction:column;gap:18px">
+<div><div class="ty-section">Like an escape room, but a journey</div><div class="ty-caption" style="color:var(--muted)">Solve easy clues together to open each stage. Nobody can fail.</div></div>
+<div><div class="ty-section">Open to everyone</div><div class="ty-caption" style="color:var(--muted)">Christian, curious or somewhere in between. Come alone or bring friends.</div></div>
+<div><div class="ty-section">A way out at any time</div><div class="ty-caption" style="color:var(--muted)">Step out to a guide whenever you need a moment. No questions asked.</div></div>
+</div>
+<div class="hr"></div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<h2 class="ty-screen-title" style="margin:0">What you'll do</h2>
+<p class="ty-body" style="margin:0;color:var(--ink-soft)">You walk in carrying something heavy. Over four stages, your group moves from that weight to letting it go, and ends in a quiet moment of surrender.</p>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<div class="kp-card"><div class="ty-section">1 · The Weight</div><div class="ty-caption" style="color:var(--muted)">Name what you are carrying, in a quiet, dim space.</div></div>
+<div class="kp-card"><div class="ty-section">2 · The Search</div><div class="ty-caption" style="color:var(--muted)">Piece together a story of being lost and found.</div></div>
+<div class="kp-card"><div class="ty-section">3 · Letting Go</div><div class="ty-caption" style="color:var(--muted)">Leave your weight at the cross. No one reads it.</div></div>
+<div class="kp-card"><div class="ty-section">4 · Surrender</div><div class="ty-caption" style="color:var(--muted)">A symbolic water moment, and the room fills with light.</div></div>
+</div>
+<div class="kp-card"><div class="ty-section">You leave with something</div><div class="ty-caption" style="color:var(--muted)">Add your word to the Memory Wall on the way out, and take a keepsake home.</div></div>
+</div>
+<div class="hr"></div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<h2 class="ty-screen-title" style="margin:0">Your visit, about 45 minutes</h2>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+<div class="kp-card"><div class="ty-section">Arrive and check in · 15 min</div><div class="ty-caption" style="color:var(--muted)">The Lobby Host welcomes you and calls your group.</div></div>
+<div class="kp-card"><div class="ty-section">The journey · 20 min</div><div class="ty-caption" style="color:var(--muted)">Your Room Guide leads you through the four stages.</div></div>
+<div class="kp-card"><div class="ty-section">Reflect · 10 min</div><div class="ty-caption" style="color:var(--muted)">Sit with the After Guide to pray, talk or just be quiet.</div></div>
+</div>
+</div>
+<div class="hr"></div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<h2 class="ty-screen-title" style="margin:0">Good to know</h2>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<div class="kp-card"><div class="ty-small" style="color:var(--muted)">Emotion</div><div class="ty-section" style="margin-top:2px">Deep but gentle</div></div>
+<div class="kp-card"><div class="ty-small" style="color:var(--muted)">Physical</div><div class="ty-section" style="margin-top:2px">Light</div></div>
+<div class="kp-card"><div class="ty-small" style="color:var(--muted)">Puzzles</div><div class="ty-section" style="margin-top:2px">Easy, done together</div></div>
+<div class="kp-card"><div class="ty-small" style="color:var(--muted)">Group</div><div class="ty-section" style="margin-top:2px">Up to 14 people</div></div>
+</div>
+<p class="ty-caption" style="color:var(--muted);margin:0">Please arrive 15 minutes before your time. The address is shared after you book.</p>
+</div>
+
+<div class="hr"></div>
+<div style="display:flex;flex-direction:column;gap:16px">
+<h2 class="ty-screen-title" style="margin:0">First time? Start here</h2>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px">
+<div><div class="ty-section">Do I need to be a Christian?</div><div class="ty-caption" style="color:var(--muted)">No. Everyone is welcome, whatever you believe.</div></div>
+<div><div class="ty-section">Will I have to pray or speak out loud?</div><div class="ty-caption" style="color:var(--muted)">Never. Everything you write or say is up to you.</div></div>
+<div><div class="ty-section">What if I get emotional?</div><div class="ty-caption" style="color:var(--muted)">That's okay. A guide is always close, and you can step out at any time.</div></div>
+<div><div class="ty-section">Will anyone pressure me to join a church?</div><div class="ty-caption" style="color:var(--muted)">No. There is no sign-up and no follow-up unless you ask.</div></div>
+<div><div class="ty-section">Can I come alone?</div><div class="ty-caption" style="color:var(--muted)">Yes. You will join a small group for the journey.</div></div>
+</div>
+</div>
+</div>
+<aside class="kp-card" style="flex:none;width:360px;box-sizing:border-box;position:sticky;top:24px;padding:24px;display:flex;flex-direction:column;gap:16px">
+<div class="ty-stat" style="">Free</div>
+<div class="ty-caption" style="color:var(--muted);margin:0">Date to be announced · A new group every 25 minutes</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;padding:16px;border-radius:var(--radius-card);background:linear-gradient(180deg,#EFEFEF 0%,#F7F7F7 40%,#FFFFFF 100%)">
+<button class="lit-pill filter" aria-pressed="true">7:15 pm</button>
+<button class="lit-pill filter" aria-pressed="false">7:40 pm</button>
+<button class="lit-pill filter" aria-pressed="false">8:05 pm</button>
+<button class="lit-pill filter" aria-pressed="false">8:30 pm</button>
+<button class="lit-pill filter" aria-pressed="false">8:55 pm</button>
+<button class="lit-pill filter" aria-pressed="false">9:20 pm</button>
+<button class="lit-pill filter" aria-pressed="false">9:45 pm</button>
+<button class="lit-pill filter" aria-pressed="false">10:10 pm</button>
+<button class="lit-pill filter" aria-pressed="false">10:35 pm</button>
+</div>
+<button type="button" class="b primary big" onclick="openBook()" style="width:100%">Reserve</button>
+<div class="ty-caption" style="color:var(--muted);text-align:center;margin:0">No payment needed</div>
+</aside>
+</div>
+</main>
+</div></div><div class="bk-scrim" id="bkscrim" onclick="closeBook()"></div>
+<div class="kp-sheet bk-sheet" id="bksheet" role="dialog" aria-modal="true" aria-labelledby="bktitle">
+<span class="bk-grab"></span>
+<div style="display:flex;align-items:center;justify-content:space-between"><h2 id="bktitle" class="ty-card-title" style="margin:0">You're in</h2><button class="glass-pill circle sel" style="font-size:24px;line-height:1" onclick="closeBook()" aria-label="Close">&times;</button></div>
+<div class="kp-card"><div class="bk-kv"><span>Experience</span><span>The Surrender Room</span></div><div class="bk-kv"><span>Time</span><span id="bktime">7:15 pm</span></div><div class="bk-kv"><span>Date</span><span>To be announced</span></div><div class="bk-kv"><span>Cost</span><span>Free</span></div></div>
+<p class="ty-body" style="margin:0;color:var(--muted)">On the night, open the Revival app on your phone. It checks you in and guides your team through the room.</p>
+<a class="b primary big" style="width:100%" href="https://kinsppl.github.io/revival/">Open the Revival app</a>
+<button class="b text" onclick="closeBook()">Not now</button>
+</div>
+<style>
+.bk-scrim{position:fixed;inset:0;background:rgb(0 0 0 / .32);opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}.bk-scrim.on{opacity:1;pointer-events:auto}
+.bk-sheet{box-sizing:border-box;position:fixed;left:50%;bottom:0;width:min(100%,480px);transform:translate(-50%,105%);visibility:hidden;transition:transform .25s ease,visibility 0s .25s;z-index:51;padding-bottom:max(28px,env(safe-area-inset-bottom))}
+.bk-sheet.on{transform:translate(-50%,0);visibility:visible;transition:transform .25s ease}
+@media (min-width:641px){.bk-sheet{bottom:50%;border-radius:var(--radius-sheet);transform:translate(-50%,60%)}.bk-sheet.on{transform:translate(-50%,50%)}}
+.bk-grab{width:40px;height:5px;border-radius:3px;background:var(--line);align-self:center;margin-top:-8px}
+.bk-kv{display:flex;justify-content:space-between;padding:6px 0;font:400 14px/20px var(--font-sans)}.bk-kv span:first-child{color:var(--muted)}
+.lit-pill.filter{cursor:pointer}
+</style>
+<script>
+document.querySelectorAll('.lit-pill.filter').forEach(function(p){p.addEventListener('click',function(){var t=p.textContent.trim();document.querySelectorAll('.lit-pill.filter').forEach(function(q){q.setAttribute('aria-pressed',q.textContent.trim()===t?'true':'false')});document.getElementById('bktime').textContent=t})});
+function openBook(){var on=document.querySelector('.v:not([style*="none"]) .lit-pill.filter[aria-pressed="true"]')||document.querySelector('.lit-pill.filter[aria-pressed="true"]');if(on)document.getElementById('bktime').textContent=on.textContent.trim();document.getElementById('bksheet').classList.add('on');document.getElementById('bkscrim').classList.add('on')}
+function closeBook(){document.getElementById('bksheet').classList.remove('on');document.getElementById('bkscrim').classList.remove('on')}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeBook()});
+</script></body></html>
