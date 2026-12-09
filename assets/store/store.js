@@ -15,7 +15,6 @@
   const COIN_BALANCE = 1250; // sample balance for the demo
   const COINS_PER_DOLLAR = 100;
   const COIN_SHARE = 0.2; // Kinscoins can pay up to 20% of each item
-  const HST = 0.13; // Ontario
   const SHIPPING = 8;
 
   const IMG = "assets/store/products/";
@@ -160,14 +159,13 @@
       $("#ship-sub").textContent = ship === "pickup" ? "Show your order code to pick it up" : "Arrives in 3 to 7 business days";
       const off = coins / COINS_PER_DOLLAR;
       const shipCost = ship === "pickup" ? 0 : SHIPPING;
-      const taxed = subtotal - off + shipCost;
-      const tax = Math.round(taxed * HST * 100) / 100;
-      const total = taxed + tax;
+      // No HST until Jaywhynot Inc. is registered for it (U15).
+      const tax = 0;
+      const total = subtotal - off + shipCost;
       $("#s-sub").textContent = money(subtotal);
       $("#s-coins").textContent = coins ? "−" + money(off) : "$0.00";
       $("#s-ship-label").textContent = ship === "pickup" ? "Pickup" : "Shipping";
       $("#s-ship").textContent = shipCost ? money(shipCost) : "Free";
-      $("#s-tax").textContent = money(tax);
       $("#s-total").textContent = money(total);
       $("#pay").textContent = "Pay " + money(total);
       $("#pay").onclick = () => {
@@ -190,7 +188,7 @@
     $("#lines").innerHTML = o.bag.map((l) => { const p = byId(l.id); return `<div class="kp-line"><span>${p.name}${l.size ? ", " + l.size : ""}${l.qty > 1 ? " × " + l.qty : ""}</span><span>${money(p.price * l.qty)}</span></div>`; }).join("")
       + (o.coins ? `<div class="kp-line"><span>Kinscoins used (${o.coins.toLocaleString("en-CA")})</span><span>−${money(o.off)}</span></div>` : "")
       + `<div class="kp-line"><span>${o.ship === "pickup" ? "Pickup" : "Shipping"}</span><span>${o.shipCost ? money(o.shipCost) : "Free"}</span></div>`
-      + `<div class="kp-line"><span>HST (13%)</span><span>${money(o.tax)}</span></div>`;
+;
     $("#total").textContent = money(o.total);
     $("#left").textContent = (COIN_BALANCE - o.coins).toLocaleString("en-CA") + " Kinscoins left.";
     $("#lead").textContent = o.ship === "pickup" ? "Your order is set aside for you. Show this code at the lobby desk on event night." : "Your order will ship soon. Keep this code to track it.";
