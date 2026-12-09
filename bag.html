@@ -29,19 +29,20 @@
       <div class="kp-card kp-row" style="gap:12px;font-size:14px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><div><b id="ship-title"></b><div class="kp-mut" id="ship-sub"></div></div></div>
     </section>
     <section style="display:flex;flex-direction:column;gap:10px"><h2 class="st-h2">Payment</h2>
-      <div class="kp-card kp-row" style="gap:12px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg><div style="flex:1"><b style="font-size:14px">Card</b><div class="kp-mut">Demo only: no card is charged yet</div></div></div>
+      <div class="kp-card kp-row" style="gap:12px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg><div style="flex:1"><b style="font-size:14px">Save a card. Pay nothing today</b><div class="kp-mut">Each item is charged only when its pre-order window closes and it reaches its minimum. Demo: no card is saved or charged.</div></div></div>
     </section>
     <section class="kp-card st-sum" style="display:flex;flex-direction:column;gap:8px">
       <div class="kp-line"><span>Subtotal</span><span id="s-sub"></span></div>
       <div class="kp-line"><span>Kinscoins</span><span id="s-coins"></span></div>
       <div class="kp-line"><span id="s-ship-label">Pickup</span><span id="s-ship"></span></div>
-      <div class="kp-line"><span>HST (13%)</span><span id="s-tax"></span></div>
       <hr style="border:0;border-top:1px solid var(--line);margin:4px 0">
       <div class="kp-line"><b>Total (CAD)</b><b id="s-total" style="font-size:18px"></b></div>
+      <span class="kp-mut">Charged item by item, only when each item reaches its minimum.</span>
     </section>
+    <label style="display:flex;gap:12px;align-items:flex-start;font:400 14px/20px var(--font-sans)"><input type="checkbox" id="agree" style="width:20px;height:20px;margin:0;flex:none;accent-color:#1a1a1a"><span>Save my card and charge it for each item when its pre-order window closes and it reaches its minimum. If it doesn't, I'm not charged. I can cancel anytime before the charge. <a href="store-terms.html">Pre-order terms</a></span></label>
   </div>
 </main>
-<div class="st-bar" id="bar"><div class="st-bar-in col"><button class="b primary big" id="pay" type="button" style="width:100%">Pay</button><span class="kp-mut" style="text-align:center">You can cancel for a full refund until the item is picked up or shipped.</span></div></div>
+<div class="st-bar" id="bar"><div class="st-bar-in col"><button class="b primary big" id="pay" type="button" style="width:100%">Pay</button><span class="kp-mut" style="text-align:center">Today you pay nothing.</span></div></div>
 <script src="assets/store/store.js"></script>
 </body>
 </html>
