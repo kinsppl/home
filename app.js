@@ -150,7 +150,9 @@
   }
 
   /* ---------------------------------- tabs ---------------------------------- */
-  let tab = new URLSearchParams(location.search).get("tab") === "people" ? "people" : "activities";
+  const TABS = ["activities", "people", "spaces"];
+  const asked = new URLSearchParams(location.search).get("tab");
+  let tab = TABS.includes(asked) ? asked : "activities";
 
   function placePill() {
     const selected = $(`[data-section="${tab}"]`, bar);
@@ -176,6 +178,12 @@
   document.addEventListener("click", (e) => {
     const section = e.target.closest("button[data-section]");
     if (section) return setTab(section.dataset.section);
+    // Spaces filters: one picked at a time (the list is sample data for now).
+    const filter = e.target.closest("button[data-filter]");
+    if (filter) {
+      for (const f of $$("button[data-filter]", main)) f.setAttribute("aria-pressed", f === filter);
+      return;
+    }
     const heart = e.target.closest("[data-heart]");
     if (heart) {
       const h = HEARTS.find((x) => x.key === heart.dataset.heart);
