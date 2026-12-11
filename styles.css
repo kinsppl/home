@@ -55,3 +55,9 @@
 .ws-cta.cta-md { height: 44px; padding: 0 16px; font-size: 14px; }
 .ws-cta.cta-block { width: 100%; }
 .ws-cta.ws-cta--purple { background: transparent; box-shadow: none; color: #fff; }
+
+/* Lit pill, filter size: copied from the Kinsppl Design System (Lit pill). Used by the Spaces filters. */
+.lit-pill.filter{display:inline-flex;align-items:center;justify-content:center;border-radius:9999px;cursor:pointer;height:46px;padding:0 18px;font:400 17px/1 var(--font-sans,inherit);letter-spacing:-.01em;color:#222;background:linear-gradient(180deg,#F1F1F1 0%,#F6F6F6 40%,#FDFDFD 85%,#FEFEFE 100%);box-shadow:inset 0 1px 0 #FBFBFB,0 3px 0 #D5D5D5,0 7px 9px rgb(0 0 0 / .05);transition:transform 120ms ease}
+.lit-pill.filter::after{display:none}
+.lit-pill.filter:active{transform:scale(.96)}
+.lit-pill.filter[aria-pressed="true"]{color:#222;background:#DFDEDC;box-shadow:inset 0 4px 5px rgb(0 0 0 / .20),inset 0 1px 1px rgb(0 0 0 / .12),0 2px 0 #FCFBF9}
