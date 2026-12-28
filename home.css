@@ -46,3 +46,19 @@ html { scroll-behavior: smooth; } #activities { scroll-margin-top: 72px; }
 [data-share].is-done { background: var(--k-good-bg); border-radius: 50%; }
 .kp-detail + .kp-foot { margin-top: 0; }
 @media (max-height: 500px) { .k-bar { position: static; } }
+
+/* Accounts and bookings (account.js, my.js) */
+.k-bar h1 { margin: 0; text-align: center; font: var(--k-p-name); letter-spacing: -.02em; }
+.kp-my { min-height: 100dvh; display: flex; flex-direction: column; } .kp-my .k-page { flex: 1; }
+.kp-preview { color: var(--k-quiet); } .k-page > .kp-preview { margin: 16px 0 0; text-align: center; }
+.kp-top { padding: 8px 0 16px; } .k-panel .kp-top { padding: 8px 0; } .kp-tag { margin-bottom: 12px; } .k-center .k-q, .k-q.k-center { text-align: center; }
+.kp-link { display: block; margin: 0 auto 12px; padding: 4px 8px; border: 0; background: none; color: var(--k-navy); font: var(--k-p-help); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; } .k-form > .kp-link { margin: 12px auto 0; }
+.kp-open { display: block; width: 100%; border: 0; font: inherit; text-align: left; cursor: pointer; }
+.kp-pin { display: block; box-sizing: border-box; width: 272px; height: 64px; margin: 8px auto 0; padding: 0 0 0 32px; border: 0; border-radius: 16px; background: var(--k-fill); color: var(--k-navy); font: var(--k-t-price); letter-spacing: 30px; text-align: left; font-variant-numeric: tabular-nums; }
+.kp-pin:focus-visible { outline: 2px solid var(--k-navy); outline-offset: 2px; } .kp-lab { display: block; }
+.k-btn.k-round.kp-send { flex: none; width: 48px; height: 48px; } .k-row > svg { width: 20px; height: 20px; flex: none; }
+.k-finder.kp-face { width: 96px; height: 96px; } .kp-bad { color: var(--k-bad) !important; }
+.k-check a { text-decoration: underline; text-underline-offset: 2px; } .k-lab:last-child { margin-bottom: 0; }
+.kp-me { position: relative; } .kp-me .k-menu { position: absolute; z-index: 60; top: calc(100% + 8px); right: 0; } .kp-me .k-menu[hidden] { display: none; }
+.k-field-error { margin-top: 4px; } .k-panel .k-field-error { margin: 12px 0 0; } .k-field-error[hidden] { display: none; }
+.k-btn:disabled { opacity: .45; cursor: default; }
