@@ -92,6 +92,7 @@
 .k-does.k-slide { display: flex; -webkit-mask: none; mask: none; }
 .k-does a { flex: none; width: 64px; height: 64px; border-radius: 18%; box-shadow: 0 0 0 2px var(--k-white); overflow: hidden; }
 .k-does img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.k-card.k-drawn::before { background: linear-gradient(180deg, rgb(0 13 51/.66), rgb(0 13 51/.58) 34%, transparent 52%), linear-gradient(0deg, rgb(0 13 51/.84), rgb(0 13 51/.6) 20%, transparent 36%); }
 .k-sheet-back { position: fixed; z-index: 100; inset: 0; background: rgb(0 0 0/.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .k-sheet { position: fixed; z-index: 101; inset: auto 0 0; box-sizing: border-box; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px max(24px, env(safe-area-inset-bottom)); border-radius: 28px 28px 0 0; background: var(--k-page); color: var(--k-navy); box-shadow: 0 -8px 40px rgb(0 0 0/.25); }
 .k-sheet::before { content: ""; display: block; width: 40px; height: 6px; margin: 12px auto 0; border-radius: 3px; background: rgb(0 13 51/.22); }
