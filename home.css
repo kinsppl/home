@@ -1,0 +1,32 @@
+/* The home page only: where the Kinsppl parts sit, and the top bar's text colour. The parts are in assets/kinsppl/kinsppl.css. */
+.kp-home { box-sizing: border-box; width: 100%; max-width: 1400px; margin: 0 auto; padding: 0 16px 32px; }
+.k-h { margin: 24px 0 12px; font: var(--k-p-heading); letter-spacing: -.02em; color: var(--k-navy); }
+.kp-home .k-shelf { scroll-snap-type: x mandatory; scroll-padding: 0 16px; outline: none; }
+.kp-home .k-shelf > * { scroll-snap-align: start; }
+
+/* The link that covers the whole card sits under its text and buttons. */
+.k-card { cursor: pointer; } .k-card > .k-cover { position: absolute; inset: 0; z-index: 0; border-radius: 23px; }
+.k-card > h3, .k-card > .k-about, .k-card > .k-pill-row, .k-card > .k-end, .k-card > .k-does { position: relative; z-index: 1; }
+.k-card > .k-save { z-index: 2; } .k-card > img { max-width: none; } .k-card .k-end a { z-index: 2; }
+.k-card > h3.sr-only { position: absolute; }
+.k-card > .kp-seal { position: absolute; z-index: 0; inset: 36% auto auto 50%; width: 96px; height: 96px; transform: translate(-50%, -50%); object-fit: contain; }
+
+/* On a person's card the pills and the button stay together at the bottom. */
+.k-person > .k-end { margin-top: 0; }
+
+/* Top bar: navy text, and the tab icons on phones too */
+[data-section], .ws-cta { color: var(--k-navy) !important; }
+@media (max-width: 639px) { [data-section] { font: var(--k-p-tag) !important; } [data-section] img { display: block !important; width: 18px; height: 18px; } }
+@media (min-width: 768px) { .kp-home { padding: 0 24px 48px; } .kp-home .k-shelf { gap: 24px; } }
+
+/* Footer: the same navy and text sizes as the rest */
+.kp-foot, .kp-foot a { color: var(--k-navy) !important; } .kp-foot a { font: var(--k-p-body) !important; }
+.kp-foot-brand p { font: var(--k-p-body) !important; color: var(--k-quiet) !important; } .kp-foot-h { font: var(--k-p-tag) !important; color: var(--k-quiet) !important; } .kp-foot-copy { font: var(--k-p-help) !important; color: var(--k-quiet) !important; }
+.kp-foot li a { display: inline-block; padding: 4px 0; } .kp-foot li { margin-block: 0; }
+.ws-cta { font-size: 16px !important; }
+
+/* Wishlists open in the S1 Sheet. On wide screens it is a card in the middle. */
+.kp-lists { margin: 0 0 16px; padding: 0; list-style: none; } .kp-two { display: flex; flex: 1; justify-content: space-between; align-items: center; margin-right: 12px; } .kp-two > span + span { font: var(--k-p-help); color: var(--k-quiet); } .k-row:not(.is-on) .kp-two { margin-right: 0; }
+.kp-layer .k-sheet { animation: kp-up .32s cubic-bezier(.22,1,.36,1); } @keyframes kp-up { from { transform: translateY(100%); } }
+@media (min-width: 768px) { .kp-layer .k-sheet { inset: 0; margin: auto; width: 420px; height: fit-content; border-radius: 28px; animation: none; } .kp-layer .k-sheet::before { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .kp-layer .k-sheet { animation: none; } }

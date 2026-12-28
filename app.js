@@ -21,6 +21,7 @@
   const saveLists = () => write("kp_wishlists_v2", { lists });
 
   const HEARTS = [
+    { key: "exp:revival", label: "Revival", match: "Revival" },
     { key: "exp:a-curious-afternoon", label: "A Curious Afternoon", match: "A Curious Afternoon" },
     { key: "kin:jaywhy-kim", label: "Jaywhy Kim", match: "Jaywhy Kim", slug: "jaywhy-kim" },
   ];
@@ -44,14 +45,15 @@
 
   /* ----------------------------- wishlist popup ----------------------------- */
   let modal = null;
-  const closeModal = () => { modal?.remove(); modal = null; paintHearts(); };
+  const closeModal = () => { modal?.remove(); modal = null; document.body.style.overflow = ""; paintHearts(); };
   const button = (text) => $$("button", modal).find((b) => b.textContent.trim() === text);
 
   function show(id) {
     modal?.remove();
     document.body.append(tpl(id));
     modal = document.body.lastElementChild;
-    modal.addEventListener("mousedown", (e) => e.target === modal && closeModal());
+    document.body.style.overflow = "hidden"; // the page behind stays still
+    modal.addEventListener("mousedown", (e) => e.target.matches(".k-sheet-back") && closeModal());
     $("button[aria-label=Close]", modal).onclick = closeModal;
   }
 
@@ -81,8 +83,8 @@
     const ul = $("ul", modal);
     const [rowTpl, newRow] = [ul.firstElementChild, ul.lastElementChild];
     const check = $("svg", rowTpl).cloneNode(true);
-    const on = ["border-[2px]", "border-[#222]"];
-    const off = ["border-black/20", "hover:border-black/50"];
+    const on = ["is-on"];
+    const off = ["is-off"];
     ul.replaceChildren();
     for (const list of lists) {
       const li = rowTpl.cloneNode(true);
@@ -170,6 +172,7 @@
       main.replaceChildren(tpl("tab-" + tab));
       paintHearts();
       animateCards();
+      window.kinsSlide?.(); // long titles and pill rows slide by themselves
     }
     placePill();
   }
@@ -184,6 +187,9 @@
       return lists.length ? pickView(h) : createView(h, "Kinspeople in Toronto");
     }
     if (e.target.closest("[data-home]")) { e.preventDefault(); return setTab("activities"); }
+    // A tap anywhere on a card opens it. Links and buttons on the card keep their own job.
+    const card = e.target.closest("[data-href]");
+    if (card && !e.target.closest("a, button")) { location.href = card.dataset.href; return; }
     // Pages that have not been moved over yet.
     if (e.target.closest("[data-later]")) e.preventDefault();
   });
