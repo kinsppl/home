@@ -1,4 +1,4 @@
-/* The homepage's behaviour: tabs, card animations, hearts and wishlists. Plain JavaScript, no build step. */
+/* Home and the detail pages: tabs, card animations, hearts, wishlists, sharing and Revival's times. Plain JavaScript, no build step. */
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -6,7 +6,7 @@
 
   const main = $("main");
   const bar = $("nav[aria-label=Sections] > div");
-  const pill = $(":scope > span[aria-hidden]", bar);
+  const pill = bar && $(":scope > span[aria-hidden]", bar); // only Home has the tabs
   const hover = window.matchMedia("(hover: hover)");
 
   /* ---------------- saved things (kept in this browser only) ---------------- */
@@ -22,6 +22,8 @@
 
   const HEARTS = [
     { key: "exp:revival", label: "Revival", match: "Revival" },
+    { key: "act:english-conversation-practice", label: "English conversation practice", match: "English conversation practice" },
+    { key: "act:north-york-game-night", label: "Board game night in North York", match: "Board game night in North York" },
     { key: "exp:a-curious-afternoon", label: "A Curious Afternoon", match: "A Curious Afternoon" },
     { key: "kin:jaywhy-kim", label: "Jaywhy Kim", match: "Jaywhy Kim", slug: "jaywhy-kim" },
   ];
@@ -32,7 +34,7 @@
   };
 
   function paintHearts() {
-    for (const button of $$("button[aria-pressed]", main)) {
+    for (const button of $$("button[aria-pressed][aria-label]", main)) {
       const h = HEARTS.find((x) => button.getAttribute("aria-label").includes(x.match));
       if (!h) continue;
       const saved = isSaved(h);
@@ -195,6 +197,40 @@
   });
   document.addEventListener("keydown", (e) => e.key === "Escape" && modal && closeModal());
   hover.addEventListener("change", animateCards);
-  new ResizeObserver(placePill).observe(bar);
-  setTab(tab);
+  if (bar) {
+    new ResizeObserver(placePill).observe(bar);
+    setTab(tab);
+  } else {
+    paintHearts();
+    animateCards();
+  }
+
+  /* ------------------------------ detail pages ------------------------------ */
+  const share = $("[data-share]");
+  if (share) share.onclick = async () => {
+    try {
+      if (navigator.share) return await navigator.share({ title: document.title, url: location.href });
+      await navigator.clipboard.writeText(location.href);
+      share.setAttribute("aria-label", "Link copied");
+      share.classList.add("is-done");
+      setTimeout(() => { share.classList.remove("is-done"); share.setAttribute("aria-label", "Share"); }, 1500);
+    } catch { /* closed without sharing */ }
+  };
+
+  const track = $(".kp-track");
+  if (track) track.addEventListener("scroll", () => {
+    $(".kp-count").textContent = `${Math.round(track.scrollLeft / track.clientWidth) + 1} / ${track.children.length}`;
+  }, { passive: true });
+
+  const times = $("[data-times]");
+  if (times) {
+    times.onclick = (e) => {
+      const b = e.target.closest("button");
+      if (b) for (const x of times.children) x.setAttribute("aria-pressed", x === b);
+    };
+    $("[data-reserve]").onclick = () => {
+      show("m-reserve");
+      $("[data-time]", modal).textContent = $('[aria-pressed="true"]', times).textContent.trim();
+    };
+  }
 })();
