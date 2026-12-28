@@ -3,11 +3,11 @@
 window.KP = (() => {
   const PREVIEW = true;
   const KEY = "kp_preview_v1";
-  const EMPTY = { me: null, bookings: [], chat: [] };
+  const EMPTY = { me: null, bookings: [], chat: [], host: null, offers: [], asks: [] };
   const load = () => { try { return { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return { ...EMPTY }; } };
   const state = load();
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* kept for this visit only */ } };
-  const reset = () => { try { localStorage.removeItem(KEY); } catch { /* nothing kept */ } Object.assign(state, { me: null, bookings: [], chat: [] }); };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch { return false; /* kept for this visit only */ } };
+  const reset = () => { try { localStorage.removeItem(KEY); } catch { /* nothing kept */ } Object.assign(state, structuredClone(EMPTY)); };
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const line = (d, w = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICON = {
@@ -92,7 +92,7 @@ window.KP = (() => {
       if (!state.me) { cta.onclick = (e) => { e.preventDefault(); signUp(); }; continue; }
       const box = document.createElement("div");
       box.className = "kp-me";
-      box.innerHTML = `<button type="button" class="k-profile-pill k-gl1 k-tap" aria-expanded="false" aria-label="Your account"><span class="k-finder">${ICON.person}</span>${ICON.down}</button><nav class="k-menu" aria-label="Your account" hidden>${MENU.map(([h, i, t]) => `<a href="${h}"${t === "Home" ? ' aria-current="page"' : ""}>${ICON[i]}${t}</a>`).join("")}</nav>`;
+      box.innerHTML = `<button type="button" class="k-profile-pill k-gl1 k-tap" aria-expanded="false" aria-label="Your account"><span class="k-finder">${ICON.person}</span>${ICON.down}</button><nav class="k-menu" aria-label="Your account" hidden>${(state.host ? [...MENU, ["my.html#hosting", "people", "Hosting"]] : MENU).map(([h, i, t]) => `<a href="${h}"${t === "Home" ? ' aria-current="page"' : ""}>${ICON[i]}${t}</a>`).join("")}</nav>`;
       cta.replaceWith(box);
       const [b, m] = box.children;
       const set = (on) => { m.hidden = !on; b.setAttribute("aria-expanded", on); };
