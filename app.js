@@ -1,12 +1,12 @@
-/* The homepage's behaviour: tabs, card animations, hearts and wishlists. Plain JavaScript, no build step. */
+/* Home and the detail pages: tabs, card animations, hearts, wishlists, sharing and Revival's times. Plain JavaScript, no build step. */
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const tpl = (id) => $("#" + id).content.cloneNode(true);
 
-  const main = $("main");
   const bar = $("nav[aria-label=Sections] > div");
-  const pill = $(":scope > span[aria-hidden]", bar);
+  const main = bar ? $("main") : document.body;
+  const pill = bar && $(":scope > span[aria-hidden]", bar); // only Home has the tabs
   const hover = window.matchMedia("(hover: hover)");
 
   /* ---------------- saved things (kept in this browser only) ---------------- */
@@ -22,6 +22,8 @@
 
   const HEARTS = [
     { key: "exp:revival", label: "Revival", match: "Revival" },
+    { key: "act:english-conversation-practice", label: "English conversation practice", match: "English conversation practice" },
+    { key: "act:north-york-game-night", label: "Board game night in North York", match: "Board game night in North York" },
     { key: "exp:a-curious-afternoon", label: "A Curious Afternoon", match: "A Curious Afternoon" },
     { key: "kin:jaywhy-kim", label: "Jaywhy Kim", match: "Jaywhy Kim", slug: "jaywhy-kim" },
   ];
@@ -32,7 +34,7 @@
   };
 
   function paintHearts() {
-    for (const button of $$("button[aria-pressed]", main)) {
+    for (const button of $$("button[aria-pressed][aria-label]", main)) {
       const h = HEARTS.find((x) => button.getAttribute("aria-label").includes(x.match));
       if (!h) continue;
       const saved = isSaved(h);
@@ -130,6 +132,7 @@
   function animateCards() {
     for (const card of $$("article", main)) {
       const still = $("img", card);
+      if (!still) continue;
       const gif = GIFS[still.getAttribute("src").split("/").pop()];
       if (!gif) continue;
       // The picture itself, or the box around it, is the card's first layer.
@@ -195,6 +198,36 @@
   });
   document.addEventListener("keydown", (e) => e.key === "Escape" && modal && closeModal());
   hover.addEventListener("change", animateCards);
-  new ResizeObserver(placePill).observe(bar);
-  setTab(tab);
+  if (bar) {
+    new ResizeObserver(placePill).observe(bar);
+    setTab(tab);
+  } else {
+    paintHearts();
+    animateCards();
+  }
+
+  /* ------------------------------ detail pages ------------------------------ */
+  for (const share of $$("[data-share]")) share.onclick = async () => {
+    try {
+      if (navigator.share) return await navigator.share({ title: document.title, url: location.href });
+      await navigator.clipboard.writeText(location.href);
+      share.setAttribute("aria-label", "Link copied");
+      share.classList.add("is-done");
+      setTimeout(() => { share.classList.remove("is-done"); share.setAttribute("aria-label", "Share"); }, 1500);
+    } catch { /* closed without sharing */ }
+  };
+
+  // Revival: the phone, tablet and desktop layouts each have their own time buttons, so they stay in step.
+  const times = $$("[data-t]");
+  const setTimeText = (text, root = document) => $$("[data-time]", root).forEach((x) => (x.textContent = text));
+  const chosen = () => times.find((b) => b.getAttribute("aria-pressed") === "true").textContent.trim();
+  for (const b of times) b.onclick = () => {
+    for (const x of times) x.setAttribute("aria-pressed", x.textContent.trim() === b.textContent.trim());
+    setTimeText(chosen());
+  };
+  for (const b of $$("[data-reserve]")) b.onclick = () => {
+    show("m-reserve");
+    setTimeText(chosen(), modal);
+    $("[data-close]", modal).onclick = closeModal;
+  };
 })();
