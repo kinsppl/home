@@ -17,7 +17,7 @@
     try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* kept for this visit only */ }
   };
   let lists = read("kp_wishlists_v2", { lists: [] }).lists ?? [];
-  let savedKin = read("kp_saved", ["jaywhy-kim"]);
+  let savedKin = read("kp_saved", []);
   const saveLists = () => write("kp_wishlists_v2", { lists });
 
   const HEARTS = [
