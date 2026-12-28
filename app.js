@@ -4,8 +4,8 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const tpl = (id) => $("#" + id).content.cloneNode(true);
 
-  const main = $("main");
   const bar = $("nav[aria-label=Sections] > div");
+  const main = bar ? $("main") : document.body;
   const pill = bar && $(":scope > span[aria-hidden]", bar); // only Home has the tabs
   const hover = window.matchMedia("(hover: hover)");
 
@@ -132,6 +132,7 @@
   function animateCards() {
     for (const card of $$("article", main)) {
       const still = $("img", card);
+      if (!still) continue;
       const gif = GIFS[still.getAttribute("src").split("/").pop()];
       if (!gif) continue;
       // The picture itself, or the box around it, is the card's first layer.
@@ -206,8 +207,7 @@
   }
 
   /* ------------------------------ detail pages ------------------------------ */
-  const share = $("[data-share]");
-  if (share) share.onclick = async () => {
+  for (const share of $$("[data-share]")) share.onclick = async () => {
     try {
       if (navigator.share) return await navigator.share({ title: document.title, url: location.href });
       await navigator.clipboard.writeText(location.href);
@@ -217,20 +217,17 @@
     } catch { /* closed without sharing */ }
   };
 
-  const track = $(".kp-track");
-  if (track) track.addEventListener("scroll", () => {
-    $(".kp-count").textContent = `${Math.round(track.scrollLeft / track.clientWidth) + 1} / ${track.children.length}`;
-  }, { passive: true });
-
-  const times = $("[data-times]");
-  if (times) {
-    times.onclick = (e) => {
-      const b = e.target.closest("button");
-      if (b) for (const x of times.children) x.setAttribute("aria-pressed", x === b);
-    };
-    $("[data-reserve]").onclick = () => {
-      show("m-reserve");
-      $("[data-time]", modal).textContent = $('[aria-pressed="true"]', times).textContent.trim();
-    };
-  }
+  // Revival: the phone, tablet and desktop layouts each have their own time buttons, so they stay in step.
+  const times = $$("[data-t]");
+  const setTimeText = (text, root = document) => $$("[data-time]", root).forEach((x) => (x.textContent = text));
+  const chosen = () => times.find((b) => b.getAttribute("aria-pressed") === "true").textContent.trim();
+  for (const b of times) b.onclick = () => {
+    for (const x of times) x.setAttribute("aria-pressed", x.textContent.trim() === b.textContent.trim());
+    setTimeText(chosen());
+  };
+  for (const b of $$("[data-reserve]")) b.onclick = () => {
+    show("m-reserve");
+    setTimeText(chosen(), modal);
+    $("[data-close]", modal).onclick = closeModal;
+  };
 })();
