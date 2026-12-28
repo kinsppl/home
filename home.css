@@ -34,7 +34,7 @@
 /* Detail pages: an experience, a Kinsperson, Revival */
 .kp-detail { max-width: 640px; margin: 0 auto; color: var(--k-navy); }
 .k-bar p { margin: 0; text-align: center; font: var(--k-p-name); letter-spacing: -.02em; } .k-bar svg { width: 24px; height: 24px; }
-.k-card.kp-big { width: 100%; cursor: default; } .k-card.kp-big .k-pill-row { margin-top: auto; }
+.k-card.kp-big { width: 100%; cursor: default; } .k-card.kp-big .k-pill-row:not(:has(+ .k-end)) { margin-top: auto; }
 .kp-gap { margin-top: 16px; } .k-panel + .k-panel { margin-top: 12px; }
 .kp-steps { display: grid; gap: 16px; margin: 0 0 16px; padding: 0; list-style: none; }
 .kp-steps .k-host { width: 48px; height: 48px; } .kp-steps .k-booking { align-items: flex-start; }
