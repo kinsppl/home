@@ -30,3 +30,22 @@
 .kp-layer .k-sheet { animation: kp-up .32s cubic-bezier(.22,1,.36,1); } @keyframes kp-up { from { transform: translateY(100%); } }
 @media (min-width: 768px) { .kp-layer .k-sheet { inset: 0; margin: auto; width: 420px; height: fit-content; border-radius: 28px; animation: none; } .kp-layer .k-sheet::before { visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .kp-layer .k-sheet { animation: none; } }
+
+/* Detail pages: an experience, a Kinsperson, Revival */
+.kp-detail { max-width: 640px; margin: 0 auto; color: var(--k-navy); }
+.k-bar p { margin: 0; text-align: center; font: var(--k-p-name); letter-spacing: -.02em; } .k-bar svg { width: 24px; height: 24px; }
+.k-card.kp-big { width: 100%; cursor: default; } .k-card.kp-big .k-pill-row { margin-top: auto; }
+.kp-gap { margin-top: 16px; } .k-panel + .k-panel { margin-top: 12px; }
+.kp-steps { display: grid; gap: 16px; margin: 0 0 16px; padding: 0; list-style: none; }
+.kp-steps .k-host { width: 48px; height: 48px; } .kp-steps .k-booking { align-items: flex-start; }
+.k-facts li { align-items: flex-start; } .k-facts svg { margin-top: 2px; }
+.k-row.kp-who { height: auto; padding: 16px; border-radius: 24px; } .kp-who > svg { width: 20px; height: 20px; flex: none; }
+.kp-list { display: grid; gap: 16px; } .kp-list .k-k { margin-bottom: 4px; }
+.kp-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.kp-title { margin: 24px 0 8px; font: var(--k-p-heading); letter-spacing: -.02em; }
+.kp-photos { position: relative; aspect-ratio: 4/5; max-height: 640px; width: 100%; box-sizing: border-box; border: 3px solid var(--k-white); border-radius: 26px; overflow: hidden; box-shadow: 0 2px 12px rgb(0 0 0/.1); }
+.kp-track { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; } .kp-track img { flex: none; width: 100%; max-width: none; height: 100%; object-fit: cover; scroll-snap-align: start; }
+.kp-photos .k-save { position: absolute; top: 14px; right: 14px; } .kp-count { position: absolute; right: 14px; bottom: 14px; }
+[data-share].is-done { background: var(--k-good-bg); border-radius: 50%; }
+.kp-detail + .kp-foot { margin-top: 0; }
+@media (max-height: 500px) { .k-bar { position: static; } .k-dock { padding-block: 8px; } .kp-photos { aspect-ratio: 16/9; } }
