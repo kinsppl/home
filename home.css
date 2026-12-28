@@ -9,7 +9,7 @@
 .k-card > h3, .k-card > .k-about, .k-card > .k-pill-row, .k-card > .k-end, .k-card > .k-does { position: relative; z-index: 1; }
 .k-card > .k-save { z-index: 2; } .k-card > img { max-width: none; } .k-card .k-end a { z-index: 2; }
 .k-card > h3.sr-only { position: absolute; }
-.k-card > .kp-seal { position: absolute; z-index: 0; inset: 36% auto auto 50%; width: 96px; height: 96px; transform: translate(-50%, -50%); object-fit: contain; }
+.k-card > .kp-seal { border-radius: 0; position: absolute; z-index: 0; inset: 36% auto auto 50%; width: 96px; height: 96px; transform: translate(-50%, -50%); object-fit: contain; }
 
 /* On a person's card the pills and the button stay together at the bottom. */
 .k-person > .k-end { margin-top: 0; }
@@ -34,7 +34,7 @@
 /* Detail pages: an experience, a Kinsperson, Revival */
 .kp-detail { max-width: 640px; margin: 0 auto; color: var(--k-navy); }
 .k-bar p { margin: 0; text-align: center; font: var(--k-p-name); letter-spacing: -.02em; } .k-bar svg { width: 24px; height: 24px; }
-.k-card.kp-big { width: 100%; cursor: default; } .k-card.kp-big .k-pill-row { margin-top: auto; }
+.k-card.kp-big { width: 100%; cursor: default; } .k-card.kp-big .k-pill-row:not(:has(+ .k-end)) { margin-top: auto; }
 .kp-gap { margin-top: 16px; } .k-panel + .k-panel { margin-top: 12px; }
 .kp-steps { display: grid; gap: 16px; margin: 0 0 16px; padding: 0; list-style: none; }
 .kp-steps .k-host { width: 48px; height: 48px; } .kp-steps .k-booking { align-items: flex-start; }
@@ -62,3 +62,8 @@ html { scroll-behavior: smooth; } #activities { scroll-margin-top: 72px; }
 .kp-me { position: relative; } .kp-me .k-menu { position: absolute; z-index: 60; top: calc(100% + 8px); right: 0; } .kp-me .k-menu[hidden] { display: none; }
 .k-field-error { margin-top: 4px; } .k-panel .k-field-error { margin: 12px 0 0; } .k-field-error[hidden] { display: none; }
 .k-btn:disabled { opacity: .45; cursor: default; }
+
+/* Kinsperson side (kinsperson.js) */
+.kp-dot { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 16px; background: var(--k-fill); } .kp-dot svg { width: 22px; height: 22px; } .k-panel > .kp-steps { margin: 0; }
+.kp-row3 { display: flex; gap: 8px; margin: 12px 0; overflow-x: auto; scrollbar-width: none; } .kp-row3 img { flex: none; width: 96px; height: 120px; max-width: none; border-radius: 16px; object-fit: cover; }
+.kp-b { display: block; font: var(--k-p-name); letter-spacing: -.02em; } .k-q.kp-q { display: block; margin: 4px 0 0; } .k-lab + .k-k { margin-top: 0; }

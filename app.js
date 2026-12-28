@@ -17,7 +17,7 @@
     try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* kept for this visit only */ }
   };
   let lists = read("kp_wishlists_v2", { lists: [] }).lists ?? [];
-  let savedKin = read("kp_saved", ["jaywhy-kim"]);
+  let savedKin = read("kp_saved", []);
   const saveLists = () => write("kp_wishlists_v2", { lists });
 
   const HEARTS = [
@@ -187,7 +187,7 @@
     const heart = e.target.closest("[data-heart]");
     if (heart) {
       const h = HEARTS.find((x) => x.key === heart.dataset.heart);
-      return lists.length ? pickView(h) : createView(h, "Kinspeople in Toronto");
+      return lists.length ? pickView(h) : createView(h, h.slug ? "Kinspeople in Toronto" : "Experiences in Toronto");
     }
     if (e.target.closest("[data-home]")) { e.preventDefault(); return setTab("activities"); }
     // A tap anywhere on a card opens it. Links and buttons on the card keep their own job.
