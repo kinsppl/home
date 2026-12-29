@@ -62,7 +62,7 @@ window.KP = (() => {
       <button type="button" class="kp-link" data-forgot>Forgot password?</button>
       <button class="k-btn k-primary k-wide k-tap"><span class="k-t">Continue with email</span></button></form>
       <p class="k-note">New here? The same button makes your account.</p>${note}
-      <p class="k-note">By continuing you agree to the <a href="https://www.kinsppl.ca/community-guidelines">Community Guidelines</a>, <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>. Kinsppl is strictly platonic and for people 18 and over.</p>`, "", true);
+      <p class="k-note">By continuing you agree to the <a href="community-guidelines.html">Community Guidelines</a>, <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>. Kinsppl is strictly platonic and for people 18 and over.</p>`, "", true);
     const enter = () => { closeSheet(); if (state.me) return then(); state.me = { ready: false }; save(); if (location.pathname.endsWith("my.html")) { then(); } else { sessionStorage.setItem("kp_back", location.href); location.href = "my.html#setup"; } };
     s.querySelector("[data-google]").onclick = enter;
     s.querySelector("[data-forgot]").onclick = () => forgot(then, s.querySelector("[name=email]").value);

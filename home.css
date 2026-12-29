@@ -69,3 +69,4 @@ html { scroll-behavior: smooth; } #activities { scroll-margin-top: 72px; }
 .kp-b { display: block; font: var(--k-p-name); letter-spacing: -.02em; } .k-q.kp-q { display: block; margin: 4px 0 0; } .k-lab + .k-k { margin-top: 0; }
 .kp-main { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; } .kp-main:focus-visible { outline: 3px solid var(--k-navy); outline-offset: -3px; }
 @media (max-width: 350px) { .k-dock:has(> .k-secondary + .k-primary) { gap: 8px; } .k-dock > .k-btn { padding-inline: 12px; } }
+[data-when] { margin: 12px 0; } .kp-gap + .k-panel { margin-top: 12px; } .k-panel + .kp-gap:empty { margin-top: 0; } .k-sum > :first-child { flex: none; } .k-sum > :last-child { text-align: right; }
