@@ -7,7 +7,9 @@ window.KP = (() => {
   const load = () => { try { return { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return { ...EMPTY }; } };
   const state = load();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch { return false; /* kept for this visit only */ } };
-  const reset = () => { try { localStorage.removeItem(KEY); } catch { /* nothing kept */ } Object.assign(state, structuredClone(EMPTY)); };
+  const reset = () => { try { for (const key of [KEY, "kp_saved", "kp_wishlists_v2"]) localStorage.removeItem(key); } catch { /* nothing kept */ } Object.assign(state, structuredClone(EMPTY)); };
+  /** Phone numbers, emails and links never go into anything another person reads. */
+  const contact = (t) => /\S+@\S+\.\S+|https?:|www\.|(\d[\s().-]*){7,}/i.test(t || "");
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const line = (d, w = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICON = {
@@ -23,7 +25,9 @@ window.KP = (() => {
 
   /* ---------------------------------- sheets ---------------------------------- */
   let open = null, before = null;
-  function closeSheet() { open?.remove(); open = null; document.body.style.overflow = ""; before?.focus?.({ preventScroll: true }); }
+  /** While a sheet is open, the keyboard and screen readers stay inside it. */
+  const behind = (on) => { for (const x of document.body.children) if (x !== open) x.inert = on; };
+  function closeSheet() { open?.remove(); open = null; behind(false); document.body.style.overflow = ""; before?.focus?.({ preventScroll: true }); }
   /** S1 Sheet. `body` is ready HTML. Returns the sheet, to wire its buttons. */
   function sheet(title, body, actions = "", form = false) {
     if (!open) before = document.activeElement;
@@ -31,7 +35,7 @@ window.KP = (() => {
     open = document.createElement("div");
     open.className = "kp-layer";
     open.innerHTML = `<div class="k-sheet-back"></div><div role="dialog" aria-modal="true" aria-label="${title}" tabindex="-1" class="k-sheet${form ? " k-form" : ""}">${form ? `<button type="button" aria-label="Close" data-x class="k-btn k-secondary k-round k-tap">${ICON.x}</button>` : `<header><h2>${title}</h2><button type="button" aria-label="Close" data-x class="k-btn k-secondary k-round k-tap">${ICON.x}</button></header>`}${body}${actions ? `<div class="k-actions">${actions}</div>` : ""}</div>`;
-    document.body.append(open);
+    document.body.append(open); behind(true);
     document.body.style.overflow = "hidden";
     open.addEventListener("click", (e) => { if (e.target.matches(".k-sheet-back") || e.target.closest("[data-x]")) closeSheet(); });
     const box = open.querySelector(".k-sheet");
@@ -58,7 +62,7 @@ window.KP = (() => {
       <button type="button" class="kp-link" data-forgot>Forgot password?</button>
       <button class="k-btn k-primary k-wide k-tap"><span class="k-t">Continue with email</span></button></form>
       <p class="k-note">New here? The same button makes your account.</p>${note}
-      <p class="k-note">By continuing you agree to the <a href="https://www.kinsppl.ca/community-guidelines">Community Guidelines</a>, <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>. Kinsppl is strictly platonic and for people 18 and over.</p>`, "", true);
+      <p class="k-note">By continuing you agree to the <a href="community-guidelines.html">Community Guidelines</a>, <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>. Kinsppl is strictly platonic and for people 18 and over.</p>`, "", true);
     const enter = () => { closeSheet(); if (state.me) return then(); state.me = { ready: false }; save(); if (location.pathname.endsWith("my.html")) { then(); } else { sessionStorage.setItem("kp_back", location.href); location.href = "my.html#setup"; } };
     s.querySelector("[data-google]").onclick = enter;
     s.querySelector("[data-forgot]").onclick = () => forgot(then, s.querySelector("[name=email]").value);
@@ -102,5 +106,5 @@ window.KP = (() => {
     }
   }
   topRight();
-  return { PREVIEW, state, save, reset, esc, ICON, btn, sheet, closeSheet, signUp };
+  return { PREVIEW, state, save, reset, esc, contact, ICON, btn, sheet, closeSheet, signUp };
 })();

@@ -1,7 +1,7 @@
 /* Everything after "Choose a time": setup, booking, messages, meeting, feedback and account. One page, one view per #name.
    PREVIEW (see account.js): bookings and messages stay in this browser. Nothing is sent and no card is charged. */
 (() => {
-  const { PREVIEW, state, save, reset, esc, ICON, btn, sheet, closeSheet, signUp } = KP;
+  const { PREVIEW, state, save, reset, esc, contact, ICON, btn, sheet, closeSheet, signUp } = KP;
   const view = document.getElementById("view");
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -16,10 +16,18 @@
   const clock = (d) => d.toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit", hour12: true }).replaceAll(".", "");
   const day = (d) => d.toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric" });
   const at = (offset, time) => { const d = new Date(), [h, m] = time.split(":"); d.setDate(d.getDate() + offset); d.setHours(h, m, 0, 0); return d; };
-  const endOf = (b) => new Date(new Date(b.start).getTime() + (X.minutes + (b.extra || 0)) * 6e4);
+  const endOf = (b) => new Date(new Date(b.start).getTime() + ((b.minutes ?? X.minutes) + (b.extra || 0)) * 6e4);
   const when = (b) => { const s = new Date(b.start); return `${day(s)}, ${clock(s)} to ${clock(endOf(b))}`; };
+  const newTime = (b, m = b.minutes) => when({ start: b.move.start, minutes: m });
   const money = (n) => `$${n.toFixed(2)} CAD`;
-  const free = (b) => new Date(b.start) - Date.now() >= 864e5;   // 24 hours or more before: full refund
+  const DAY = 864e5, free = (b) => !b.fixed && new Date(b.start) - Date.now() >= DAY;   // 24 hours or more before: full refund
+  const freeUntil = (b) => { const d = new Date(new Date(b.start) - DAY); return `Free to cancel until ${day(d)}, ${clock(d)}.`; };
+  /** Jaywhy has 24 hours to answer, so a time has to be more than 24 hours away. */
+  const OPEN_PLAN = ["waiting", "offered", "confirmed", "live"];
+  const clash = (start, minutes, skip) => state.bookings.some((b) => b.id !== skip && OPEN_PLAN.includes(b.status) && +start < +endOf(b) && +start + minutes * 6e4 > +new Date(b.start));
+  const bookable = (d, t, minutes = X.minutes, skip) => at(d, t) - Date.now() > DAY && !clash(at(d, t), minutes, skip), DAYS = [1, 2, 3, 4, 5, 6, 7], dayOn = (d) => TIMES.some((t) => bookable(d, t));
+  /** What time alone changes: no answer in 24 hours, a plan nobody started, a time that ran out. Works for bookings and for a host's requests. */
+  const sweep = (list, wait, end) => { let changed = false; for (const b of list) { if (b.move && Date.now() > Math.min(+new Date(b.start), b.move.created + DAY)) { delete b.move; b.said = "Nobody answered about the new time, so the time stays the same."; changed = true; } const to = b.status === wait && Date.now() > Math.min(+new Date(b.start), (b.created ?? Date.now()) + DAY) ? "expired" : b.status === "offered" && Date.now() > b.created + DAY ? "expired" : b.status === "confirmed" && Date.now() > end(b) ? "missed" : b.status === "live" && Date.now() > b.liveEnd ? "feedback" : ""; if (to) { b.status = to; changed = true; } } if (changed) save(); };
 
   /* ----------------------------------- parts ----------------------------------- */
   const panel = (...x) => `<div class="k-panel">${x.join("")}</div>`;
@@ -32,50 +40,80 @@
   const picked = (name, r = document) => $$(`[data-name="${name}"] [aria-pressed="true"]`, r).map((b) => b.dataset.v);
   const area = (label, name, value = "", hint = "", max = 300) => `<label class="k-lab">${label}<textarea name="${name}" maxlength="${max}">${esc(value)}</textarea>${hint ? `<small>${hint}</small>` : ""}</label>`;
   const input = (label, name, value, attrs = "") => `<label class="k-lab">${label}<input name="${name}" value="${esc(value)}" ${attrs}></label>`;
-  const TAG = { waiting: ["Waiting for Jaywhy", "wait"], confirmed: ["Confirmed", "good"], live: ["You are together", "good"], feedback: ["Feedback needed", "wait"], done: ["Done", ""], cancelled: ["Cancelled", ""], declined: ["Declined", "bad"] };
+  const TAG = { waiting: ["Waiting for Jaywhy", "wait"], offered: ["Jaywhy sent a price", "wait"], confirmed: ["Confirmed", "good"], live: ["You are together", "good"], feedback: ["Feedback needed", "wait"], done: ["Done", ""], cancelled: ["Cancelled", ""], declined: ["Declined", "bad"], expired: ["No answer in time", ""], missed: ["Not started", ""] };
   const tag = (s) => `<span class="k-tag ${TAG[s][1] ? "k-" + TAG[s][1] : ""}">${TAG[s][0]}</span>`;
-  const booking = (b, extra = "", status = true) => `${status ? `<div class="kp-tag">${tag(b.status)}</div>` : ""}<div class="k-booking">${TILE}<div><b>${X.title}</b><span class="k-n">with ${HOST} Kim</span></div></div><ul class="k-facts"><li>${ICON.cal}${when(b)}</li><li>${ICON.pin}${X.place}</li><li>${ICON.people}${b.guests} ${b.guests > 1 ? "guests" : "guest"}</li>${extra}</ul>`;
-  const hold = (b) => `<li>${ICON.card}${money(b.total)} on hold</li>`;
+  const booking = (b, extra = "", status = true) => `${status ? `<div class="kp-tag">${tag(b.status)}</div>` : ""}<div class="k-booking">${TILE}<div><b>${esc(b.title ?? X.title)}</b><span class="k-n">with ${HOST} Kim</span></div></div><ul class="k-facts"><li>${ICON.cal}${when(b)}</li><li>${ICON.pin}${esc(b.place ?? X.place)}</li><li>${ICON.people}${b.guests} ${b.guests > 1 ? "guests" : "guest"}</li>${extra}</ul>`;
+  const hold = (b) => (b.status === "offered" ? "" : `<li>${ICON.card}${b.total == null ? `${HOST} sends a price with his answer` : `${money(b.total)} on hold`}</li>`);
+  const REPORT = 'data-href="contact.html?topic=safety"';
   const preview = (t = "Preview: nothing is sent or charged.") => (PREVIEW ? `<p class="k-q k-center kp-preview">${t}</p>` : "");
   const get = (id) => state.bookings.find((b) => b.id === id);
+  /** The booking, only when this screen is right for it. If not, its own page opens instead (an old link, or the Back button). */
+  const is = (id, ...status) => { const b = get(id); if (b && !status.includes(b.status)) { location.replace("#booking/" + id); return null; } return b; };
+  const both = (id) => get(id) ?? state.asks.find((a) => a.id === id);
   const go = (to) => { if (location.hash === "#" + to) draw(); else location.hash = to; };
   const draft = (() => { try { return JSON.parse(sessionStorage.getItem("kp_draft")) || {}; } catch { return {}; } })();
   const keep = () => { try { sessionStorage.setItem("kp_draft", JSON.stringify(draft)); } catch { /* this page only */ } };
 
+  /* --------------------------- pick a day and a time --------------------------- */
+  let W;   // what is being picked now: o keeps the answer, times(day) lists the free start times
+  const guestTimes = (minutes, skip) => (d) => TIMES.filter((t) => bookable(d, t, minutes, skip));
+  const whenHtml = () => {
+    const { o, times } = W, ok = DAYS.filter((d) => times(d).length);
+    if (!ok.includes(o.day)) o.day = ok[0]; if (!ok.length || !times(o.day).includes(o.time)) delete o.time;
+    if (!ok.length) return panel(k("No free times"), p("Nothing is free in the next 7 days. Please look again tomorrow."));
+    return `${panel(k("Day"), `<div class="k-choices" data-name="wday">${DAYS.map((d) => choice(day(at(d, "12:00")), d === o.day, `data-v="${d}"`, !ok.includes(d))).join("")}</div>`)}${panel(k("Start"), `<div class="k-choices" data-name="wtime">${times(o.day).map((t) => choice(clock(at(o.day, t)), t === o.time, `data-v="${t}"`)).join("")}</div>`)}`;
+  };
+  const pickWhen = (o, times) => { W = { o, times }; return `<div data-when>${whenHtml()}</div>`; };
+  const again = () => { const x = $("[data-when]", view); if (x) x.innerHTML = whenHtml(); const b = $("[data-timed]", view); if (b) b.disabled = !W.o.time || (b.hasAttribute("data-agree") && !$("#kagree").checked); keep(); };
+  /** The time can pass while the page is open, so it is checked again when sending. */
+  const still = () => { const yes = W.times(W.o.day).includes(W.o.time); if (!yes) again(); return yes; };
+
   /* ----------------------------------- views ----------------------------------- */
   const V = {
     /* ---- setup ---- */
-    setup: () => ({ bar: "Welcome", back: "./", html: `${steps(1)}${panel(`<div class="k-two">${input("First name", "first", state.me.first, 'autocomplete="given-name"')}${input("Last name", "last", state.me.last, 'autocomplete="family-name"')}</div>${input("Date of birth", "dob", "", `type="date" max="${new Date().toLocaleDateString("en-CA")}" autocomplete="bday"`)}${input("City", "city", state.me.city ?? "Toronto", 'autocomplete="address-level2"')}<p class="k-field-error" role="alert" hidden></p>`, q("Others see your first name, the first letter of your last name, and your city. Your date of birth stays private."))}`, dock: btn("Next", "primary", 'data-do="setup1"') }),
+    setup: () => ({ bar: state.me.ready ? "Edit profile" : "Welcome", back: state.me.ready ? "#profile" : "./", html: `${steps(1)}${panel(`<div class="k-two">${input("First name", "first", state.me.first, 'autocomplete="given-name"')}${input("Last name", "last", state.me.last, 'autocomplete="family-name"')}</div>${state.me.ready ? "" : input("Date of birth", "dob", "", `type="date" max="${new Date().toLocaleDateString("en-CA")}" autocomplete="bday"`)}${input("City", "city", state.me.city ?? "Toronto", 'autocomplete="address-level2"')}<p class="k-field-error" role="alert" hidden></p>`, q(`Others see your first name, the first letter of your last name, and your city.${state.me.ready ? "" : " Your date of birth stays private."}`))}`, dock: btn("Next", "primary", 'data-do="setup1"') }),
     setup2: () => ({ bar: "What are you into?", back: "#setup", html: `${steps(2)}${panel(k("Languages you can chat in"), choices("langs", ["English", "Korean", "French", "Spanish", "Mandarin", "Cantonese", "Hindi", "Punjabi", "Tamil", "Arabic", "Persian"], state.me.langs ?? ["English"], 9))}${panel(k("Things you like doing"), choices("likes", ["Coffee and chat", "Walks", "Language practice", "Board games", "Museums"], state.me.likes ?? [], 5))}`, dock: btn("Next", "primary", 'data-do="setup2"') }),
-    setup3: () => ({ bar: "Say hello", back: "#setup2", html: `${steps(3)}${panel(area("About you", "about", state.me.about, "Kinspeople read this before they answer you. No phone numbers, emails or links."))}`, dock: btn("Skip", "secondary", 'data-do="finish"') + btn("Finish", "primary", 'data-do="setup3"') }),
+    setup3: () => ({ bar: "Say hello", back: "#setup2", html: `${steps(3)}${panel(area("About you", "about", state.me.about, "Kinspeople read this before they answer you. No phone numbers, emails or links."), '<p class="k-field-error" role="alert" hidden></p>')}`, dock: btn("Skip", "secondary", 'data-do="finish"') + btn("Finish", "primary", 'data-do="setup3"') }),
 
     /* ---- booking ---- */
     request: () => {
-      const days = Array.from({ length: 7 }, (_, i) => i + 1), d = (draft.day ??= 1), g = (draft.guests ??= 1);
-      return { bar: "Choose a time", back: X.href, html: `${panel(k("Day"), `<div class="k-choices" data-name="day">${days.map((i) => choice(day(at(i, "12:00")), i === d, `data-v="${i}"`)).join("")}</div>`, q("Book up to 7 days ahead."))}${panel(k("Start"), `<div class="k-choices" data-name="time">${TIMES.map((t) => choice(clock(at(d, t)), t === draft.time, `data-v="${t}"`)).join("")}</div>`, `<p class="k-q" data-ends>${ends()}</p>`)}${panel(k("Guests"), choices("guests", ["1", "2"], [String(g)]))}${panel(area(`Note for ${HOST} (optional)`, "note", draft.note, "No phone numbers, emails or links."))}`, dock: `<div class="k-cost">Total<b data-total>$${X.price * g} <small>CAD</small></b></div>${btn("Review and pay", "primary", `data-do="review" ${draft.time ? "" : "disabled"}`)}` };
+      if (!dayOn(draft.day)) draft.day = DAYS.find(dayOn); if (draft.time && !bookable(draft.day, draft.time)) delete draft.time;
+      const d = draft.day, g = (draft.guests ??= 1);
+      return { bar: "Choose a time", back: X.href, html: `${panel(k("Day"), `<div class="k-choices" data-name="day">${DAYS.map((i) => choice(day(at(i, "12:00")), i === d, `data-v="${i}"`, !dayOn(i))).join("")}</div>`, q(`Book 1 to 7 days ahead, so ${HOST} has time to answer.`))}${panel(k("Start"), `<div class="k-choices" data-name="time">${TIMES.map((t) => choice(clock(at(d, t)), t === draft.time, `data-v="${t}"`, !bookable(d, t))).join("")}</div>`, `<p class="k-q" data-ends>${ends()}</p>`)}${panel(k("Guests"), choices("guests", ["1", "2"], [String(g)]))}${panel(area(`Note for ${HOST} (optional)`, "note", draft.note, "No phone numbers, emails or links."), '<p class="k-field-error" role="alert" hidden></p>')}`, dock: `<div class="k-cost">Total<b data-total>$${X.price * g} <small>CAD</small></b></div>${btn("Review and pay", "primary", `data-do="review" ${draft.time ? "" : "disabled"}`)}` };
     },
     pay: () => {
-      if (!draft.time) return go("request");
+      if (!draft.time || !bookable(draft.day, draft.time)) return go("request");
       const b = { start: at(draft.day, draft.time), guests: draft.guests, total: X.price * draft.guests };
-      return { bar: "Review and pay", back: "#request", html: `${panel(booking(b, `<li class="k-sum k-total"><span>Total</span><span>${money(b.total)}</span></li>`, false))}${draft.note ? panel(k("Your note"), p(esc(draft.note))) : ""}${panel(k("Your card is held, not charged"), p(`${HOST} has 24 hours to accept. If he doesn't, the hold ends. The payment goes through after your time together ends and you both leave feedback.`), q("Free to cancel until 24 hours before the start."))}<label class="k-check kp-gap"><input type="checkbox" id="agree"><span>I agree to the <a href="terms.html">Terms</a> and <a href="https://www.kinsppl.ca/community-guidelines">Community Guidelines</a>, and will meet only at this public place.</span></label>${preview("Preview: no card is asked for, and nothing is sent or charged.")}`, dock: btn("Send request", "primary", 'data-do="send" disabled') };
+      return { bar: "Review and pay", back: "#request", html: `${panel(booking(b, `<li class="k-sum k-total"><span>Total</span><span>${money(b.total)}</span></li>`, false))}${draft.note ? panel(k("Your note"), p(esc(draft.note))) : ""}${panel(k("Your card is held, not charged"), p(`${HOST} has 24 hours to accept. If he doesn't, the hold ends. The payment goes through after your time together ends and you both leave feedback.`), q(`${freeUntil(b)} After that, you pay the full price.`))}<label class="k-check kp-gap"><input type="checkbox" id="agree"><span>I agree to the <a href="terms.html">Terms</a> and <a href="community-guidelines.html">Community Guidelines</a>, and will meet only at this public place.</span></label>${preview("Preview: no card is asked for, and nothing is sent or charged.")}`, dock: btn("Send request", "primary", 'data-do="send" disabled') };
     },
-    sent: (id) => { const b = get(id); return b && { bar: "Request sent", back: "#bookings", html: `${center(`${HOST} has 24 hours to reply`, "You'll see his answer here and in Bookings.")}${panel(booking(b, hold(b)))}${PREVIEW ? `<div class="kp-gap">${rows(row(`See what happens next`, "Preview", `data-do="accept" data-id="${b.id}"`))}</div>${preview("Preview: nothing was sent or charged.")}` : ""}`, dock: btn("See my bookings", "primary", 'data-go="bookings"') }; },
-    accepted: (id) => { const b = get(id); return b && { bar: "Confirmed", back: "#bookings", html: `${center(`${HOST} said yes!`, `See you on ${day(new Date(b.start))} at ${clock(new Date(b.start))}.`)}${panel(booking(b, hold(b)))}${preview("Preview: nothing was sent or charged.")}`, dock: btn(`Message ${HOST}`, "secondary", 'data-go="chat"') + btn("View booking", "primary", `data-go="booking/${b.id}"`) }; },
+    sent: (id) => { const b = is(id, "waiting"); return b && { bar: "Request sent", back: "#bookings", html: `${center(`${HOST} has 24 hours to reply`, b.custom ? "You'll see his answer and his price in Bookings. You pay nothing until you accept it." : "You'll see his answer here and in Bookings.")}${panel(booking(b, hold(b)))}${PREVIEW ? `<div class="kp-gap">${rows(row(`See what happens next`, "Preview", `data-do="accept" data-id="${b.id}"`))}</div>${preview("Preview: nothing was sent or charged.")}` : ""}`, dock: btn("See my bookings", "primary", 'data-go="bookings"') }; },
+    accepted: (id) => { const b = is(id, "confirmed"); return b && { bar: "Confirmed", back: "#bookings", html: `${center(`${HOST} said yes!`, `See you on ${day(new Date(b.start))} at ${clock(new Date(b.start))}.`)}${panel(booking(b, hold(b)))}${preview("Preview: nothing was sent or charged.")}`, dock: btn(`Message ${HOST}`, "secondary", 'data-go="chat"') + btn("View booking", "primary", `data-go="booking/${b.id}"`) }; },
     bookings: () => {
-      const tabs = { Upcoming: ["waiting", "confirmed", "live", "feedback"], Past: ["done"], Cancelled: ["cancelled", "declined"] }, t = (V.tab ??= "Upcoming");
+      const tabs = { Upcoming: ["waiting", "offered", "confirmed", "live", "feedback"], Past: ["done", "missed"], Cancelled: ["cancelled", "declined", "expired"] }, t = (V.tab ??= "Upcoming");
       const list = state.bookings.filter((b) => tabs[t].includes(b.status));
       return { bar: "Bookings", back: "./", html: `<div class="k-tabs">${Object.keys(tabs).map((x) => `<button type="button" data-tab="${x}" aria-pressed="${x === t}">${x}</button>`).join("")}</div><div class="kp-gap">${list.map((b) => `<button type="button" class="k-panel kp-open" data-go="booking/${b.id}">${booking(b)}</button>`).join("") || panel(center(t === "Upcoming" ? "No plans yet" : "Nothing here", t === "Upcoming" ? "When you book something, it shows up here." : ""))}</div>`, dock: list.length && t === "Upcoming" ? "" : btn("Find something to do", "primary", 'data-href="./"') };
     },
     booking: (id) => {
       const b = get(id); if (!b) return;
       const on = b.status === "confirmed", open = on || b.status === "waiting";
-      return { bar: "Booking", back: "#bookings", html: `${panel(booking(b, open ? hold(b) : ""))}${b.note ? panel(k("Your note"), p(esc(b.note))) : ""}<div class="kp-gap">${rows(row(`Message ${HOST}`, "", 'data-go="chat"'), open ? row(on ? "Cancel booking" : "Cancel request", "", `data-do="cancel" data-id="${b.id}"`, "k-danger") : "", row("Report a problem", "", 'data-href="https://www.kinsppl.ca/contact"', "k-danger"))}</div>${preview("Preview: nothing was sent or charged.")}`, dock: on ? btn("Start when you meet", "primary", `data-go="start/${b.id}"`) : b.status === "live" ? btn("Back to your time", "primary", `data-go="live/${b.id}"`) : b.status === "feedback" ? btn("Leave feedback", "primary", `data-go="end/${b.id}"`) : open ? "" : btn("Book again", "primary", 'data-go="request"') };
+      const paid = `You paid ${money(b.total ?? 0)}.`, mine = b.move?.by === "guest", told = { offered: [`${HOST} can do it for ${money(b.total ?? 0)}`, "If you accept, your card is held, not charged. You have 24 hours to answer."], waiting: [`${HOST} has 24 hours to answer`, "You can cancel for free until he says yes."], confirmed: [free(b) ? "You can still cancel for free" : "It is too late to cancel for free", free(b) ? freeUntil(b) : `${b.fixed ? "You asked for a new time less than 24 hours before the old one. " : ""}You pay the full price if you cancel or don't come.`], cancelled: b.late ? ["You cancelled less than 24 hours before", paid] : ["You cancelled", "You were not charged."], declined: [`${HOST} can't make it`, "You were not charged. You can pick another time."], expired: b.custom && b.total != null ? ["This price has ended", "You didn't answer in 24 hours. You were not charged."] : [`${HOST} didn't answer in 24 hours`, "You were not charged. You can pick another time."], missed: ["This time has passed", "Nobody started it with a PIN. If something went wrong, tell us below."], done: ["Thanks for your feedback", `${money(b.total)} goes through when ${HOST} leaves his.`] }[b.status];
+      return { bar: "Booking", back: "#bookings", html: `${panel(booking(b, open ? hold(b) : ""))}${b.move ? panel(k(mine ? "You asked for a new time" : `${HOST} asks for a new time`), p(newTime(b)), q(mine ? "Your time stays the same until he says yes." : "Your time stays the same unless you say yes.")) : b.said ? panel(p(b.said)) : ""}${mine && PREVIEW ? `<div class="kp-gap">${rows(row("See what happens next", "Preview", `data-do="moveyes" data-id="${b.id}"`))}</div>` : ""}${told ? panel(k(told[0]), p(told[1])) : ""}${b.note ? panel(k(b.custom ? "What you want to do" : "Your note"), p(esc(b.note))) : ""}<div class="kp-gap">${rows(row(`Message ${HOST}`, "", 'data-go="chat"'), !open ? "" : mine ? row("Take back the new time", "", `data-do="moveno" data-id="${b.id}"`) : b.move ? "" : row("Change the time", "", `data-go="change/${b.id}"`), open ? row(on ? "Cancel booking" : "Cancel request", "", `data-do="cancel" data-id="${b.id}"`, "k-danger") : "", row("Report a problem", "", REPORT, "k-danger"))}</div>${preview("Preview: nothing was sent or charged.")}`, dock: b.status === "offered" ? btn("Decline", "secondary", `data-do="offerno" data-id="${b.id}"`) + btn("Accept", "primary", `data-do="offeryes" data-id="${b.id}"`) : b.move && !mine ? btn("Keep the old time", "secondary", `data-do="moveno" data-id="${b.id}"`) + btn("Accept", "primary", `data-do="moveyes" data-id="${b.id}"`) : on ? btn("Start when you meet", "primary", `data-go="start/${b.id}"`) : b.status === "live" ? btn("Back to your time", "primary", `data-go="live/${b.id}"`) : b.status === "feedback" ? btn("Leave feedback", "primary", `data-go="end/${b.id}"`) : open ? "" : btn("Book again", "primary", `data-go="${b.custom ? "create" : "request"}"`) };
+    },
+
+    change: (id) => {
+      const b = is(id, "waiting", "confirmed"); if (!b) return b; if (b.move) return location.replace("#booking/" + id), null;
+      if (draft.mv?.id !== id) draft.mv = { id };
+      return { bar: "Change the time", back: `#booking/${id}`, html: `${panel(k("Your time now"), p(when(b)))}${pickWhen(draft.mv, guestTimes(b.minutes ?? X.minutes, id))}${panel(p(b.status === "waiting" ? `${HOST} hasn't answered yet, so your request simply gets the new time. He has 24 hours again.` : `${HOST} has to say yes. Until then, your time stays the same. The price doesn't change.`), b.status === "confirmed" && !free(b) ? q("It is less than 24 hours before your time. You can still ask, but you pay the full price if you cancel later.") : "")}`, dock: btn(b.status === "waiting" ? "Change my request" : `Ask ${HOST}`, "primary", `data-do="change" data-timed data-id="${id}" ${draft.mv.time ? "" : "disabled"}`) };
+    },
+    create: () => {
+      const o = (draft.mk ??= {}); o.mins ??= "60"; o.guests ??= "1";
+      return { bar: "Create your own", back: "./", html: `${panel(input("Name", "mktitle", o.title, 'maxlength="60" placeholder="Sketching by the lake"'), area("What do you want to do?", "mkwhat", o.what, "No phone numbers, emails or links."))}${panel(input("Where? A public place", "mkplace", o.place, 'maxlength="60" placeholder="High Park, by the main gate"'), q("A cafe, library, museum or park. Never a home, hotel or other private place. We check it before you meet."))}${panel(k("How long?"), `<div class="k-choices" data-name="mkmins">${[60, 90, 120, 180].map((m) => choice(m % 60 ? `${Math.floor(m / 60)} hr ${m % 60} min` : `${m / 60} hr`, +o.mins === m, `data-v="${m}"`)).join("")}</div>`, '<div class="kp-gap"></div>', k("Guests"), choices("mkguests", ["1", "2"], [o.guests]))}${pickWhen(o, guestTimes(+o.mins))}${panel(k("Who you go with"), `<div class="k-booking">${TILE}<div><b>${HOST} Kim</b><span class="k-n">English, Korean</span></div></div>`)}${panel(k("Asking is free"), p(`${HOST} has 24 hours to answer, and sends you a price. You pay only if you accept it.`))}<label class="k-check kp-gap"><input type="checkbox" id="agree"><span>I agree to the <a href="terms.html">Terms</a> and <a href="community-guidelines.html">Community Guidelines</a>, and will meet only at this public place.</span></label><p class="k-field-error" role="alert" hidden></p>${preview("Preview: nothing is sent or charged.")}`, dock: btn("Send request", "primary", 'data-do="mksend"') };
     },
 
     /* ---- the day ---- */
-    start: (id) => { const b = get(id); return b && { bar: "Start", back: `#booking/${id}`, html: `${center(`Swap PINs with ${HOST}`, "It proves you met the right person. No PIN, no start.")}${panel(`<h3 class="k-k k-center">Show ${HOST} your PIN</h3><div class="k-pin" role="img" aria-label="Your PIN is ${b.pin.split("").join(" ")}">${[...b.pin].map((n) => `<i>${n}</i>`).join("")}</div><p class="k-q k-center">Show it in person. Don't send it in chat.</p>`)}${panel(`<label><span class="k-k kp-lab k-center">Type the PIN ${HOST} shows you</span><input class="kp-pin" name="pin" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="${HOST}'s PIN"></label>`)}${preview("Preview: any 4 numbers work.")}`, dock: btn("Start our time", "primary", `data-do="begin" data-id="${id}" disabled`) }; },
-    live: (id) => { const b = get(id); return b && { bar: `With ${HOST}`, back: `#booking/${id}`, html: `<div class="k-center kp-top"><div class="k-clock" data-clock></div>${q(`left, until ${clock(new Date(b.liveEnd))}`)}</div>${panel(booking(b, "", false))}<div class="kp-gap">${rows(row("Ask for more time", "", `data-do="more" data-id="${id}"`), row("Leave early", "", `data-do="leave" data-id="${id}"`), row("Report a problem", "", 'data-href="https://www.kinsppl.ca/contact"', "k-danger"))}</div>` }; },
-    end: (id) => { const b = get(id); return b && { bar: "Feedback", back: "#bookings", html: `${center(`How was your time with ${HOST}?`)}${panel(`<div class="k-hearts" role="group" aria-label="Rating">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-heart-n="${n}" aria-label="${n} of 5" aria-pressed="false">${HEART.innerHTML}</button>`).join("")}</div>`)}${panel(k("What was good?"), choices("good", ["Friendly", "Easy to talk to", "On time", "I felt safe", "Matched the description", "Great place"], [], 6))}${panel(area("Add a few words (optional)", "words", "", `${HOST} and others can read this.`))}<div class="kp-gap">${rows(row("Something felt wrong", "", 'data-href="https://www.kinsppl.ca/contact"', "k-danger"))}</div>${q(`The payment goes through after you both leave feedback.`)}`, dock: btn("Send feedback", "primary", `data-do="feedback" data-id="${id}" disabled`) }; },
+    start: (id) => { const b = is(id, "confirmed"); return b && { bar: "Start", back: `#booking/${id}`, html: `${center(`Swap PINs with ${HOST}`, "It proves you met the right person. No PIN, no start.")}${panel(`<h3 class="k-k k-center">Show ${HOST} your PIN</h3><div class="k-pin" role="img" aria-label="Your PIN is ${b.pin.split("").join(" ")}">${[...b.pin].map((n) => `<i>${n}</i>`).join("")}</div><p class="k-q k-center">Show it in person. Don't send it in chat.</p>`)}${panel(`<label><span class="k-k kp-lab k-center">Type the PIN ${HOST} shows you</span><input class="kp-pin" name="pin" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="${HOST}'s PIN"></label>`)}${preview("Preview: any 4 numbers work.")}`, dock: btn("Start our time", "primary", `data-do="begin" data-id="${id}" disabled`) }; },
+    live: (id) => { const b = is(id, "live"); return b && { bar: `With ${HOST}`, back: `#booking/${id}`, html: `<div class="k-center kp-top"><div class="k-clock" data-clock></div>${q(`left, until ${clock(new Date(b.liveEnd))}`)}</div>${panel(booking(b, "", false))}<div class="kp-gap">${rows(row("Ask for more time", b.asked ? `Asked for ${b.asked}` : "", `data-do="more" data-id="${id}"`), row("Leave early", "", `data-do="leave" data-id="${id}"`), row("Report a problem", "", REPORT, "k-danger"))}</div>` }; },
+    end: (id) => { const b = is(id, "feedback"); return b && { bar: "Feedback", back: "#bookings", html: `${center(`How was your time with ${HOST}?`)}${panel(`<div class="k-hearts" role="group" aria-label="Rating">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-heart-n="${n}" aria-label="${n} of 5" aria-pressed="false">${HEART.innerHTML}</button>`).join("")}</div>`)}${panel(k("What was good?"), choices("good", ["Friendly", "Easy to talk to", "On time", "I felt safe", "Matched the description", "Great place"], [], 6))}${panel(area("Add a few words (optional)", "words", "", `${HOST} and others can read this. No phone numbers, emails or links.`), '<p class="k-field-error" role="alert" hidden></p>')}<div class="kp-gap">${rows(row("Something felt wrong", "", REPORT, "k-danger"))}</div>${q(`The payment goes through after you both leave feedback.`)}`, dock: btn("Send feedback", "primary", `data-do="feedback" data-id="${id}" disabled`) }; },
 
     /* ---- messages ---- */
     messages: () => ({ bar: "Messages", back: "./", html: state.chat.length ? rows(`<button type="button" class="k-row kp-who k-tap" data-go="chat"><span class="k-booking">${TILE}<span><b>${HOST} Kim</b><span class="k-n">${esc(state.chat.at(-1).text).slice(0, 60)}</span></span></span>${ICON.next}</button>`) : panel(center("No messages yet", "Write to a Kinsperson from their profile.")), dock: state.chat.length ? "" : btn("Find a Kinsperson", "primary", 'data-href="./?tab=people"') }),
@@ -93,21 +131,28 @@
       const all = [has("exp:revival") && item("listing.html", "artwork/revival-featured.jpg", "Revival", "The Surrender Room, free"), has("exp:a-curious-afternoon") && item(X.href, "images/place-cafe.jpg", X.title, "1 hr, Starbucks"), has("act:english-conversation-practice") && item("jaywhy-kim.html#activities", "artwork/cat-08.jpg", "English conversation practice", "1 hr, Mel Lastman Square"), has("act:north-york-game-night") && item("jaywhy-kim.html#activities", "artwork/cat-02.jpg", "Board game night in North York", "2 hr, Mel Lastman Square"), (kin.includes("jaywhy-kim") || has("kin:jaywhy-kim")) && item("jaywhy-kim.html", "people/jaywhy-kim.jpg", "Jaywhy Kim", "A patient listener")].filter(Boolean);
       return { bar: "Saved", back: "./", html: all.length ? rows(...all) : panel(center("Nothing saved yet", "Tap a heart to keep something here.")), dock: all.length ? "" : btn("Find something to do", "primary", 'data-href="./"') };
     },
-    account: () => ({ bar: "Account settings", back: "#profile", html: `${h("Safety and help")}${rows(row("Help and safety", "", 'data-href="https://www.kinsppl.ca/safety"'), row("Contact us", "", 'data-href="https://www.kinsppl.ca/contact"'), row("Terms", "", 'data-href="terms.html"'), row("Privacy Policy", "", 'data-href="privacy.html"'))}${h("Your account")}${rows(row("Sign out", "", 'data-do="out"'), row("Delete account", "", 'data-do="delete"', "k-danger"))}${preview("Preview: your details stay on this phone.")}` }),
+    account: () => ({ bar: "Account settings", back: "#profile", html: `${h("Safety and help")}${rows(row("Help and safety", "", 'data-href="safety.html"'), row("Contact us", "", 'data-href="contact.html"'), row("Terms", "", 'data-href="terms.html"'), row("Privacy Policy", "", 'data-href="privacy.html"'))}${h("Your account")}${rows(row("Sign out", "", 'data-do="out"'), row("Delete account", "", 'data-do="delete"', "k-danger"))}${preview("Preview: your details stay on this phone.")}` }),
   };
   const steps = (n) => `<div class="k-steps" role="img" aria-label="Step ${n} of 3">${[1, 2, 3].map((i) => `<i class="${i <= n ? "k-on" : ""}"></i>`).join("")}</div>`;
   const ends = () => (draft.time ? `Ends at ${clock(new Date(at(draft.day, draft.time).getTime() + X.minutes * 6e4))}.` : "Pick a start time.");
-  const OPEN = ["request", "become"];   // you can look at these without an account
+  const OPEN = ["request", "become", "create"];   // you can look at these without an account
+
+  /** When enough is picked, the rest of the list is off, so a tap never does nothing. */
+  const full = (g) => { const n = $$('[aria-pressed="true"]', g).length >= +g.dataset.many; for (const c of $$(".k-choice", g)) c.disabled = n && c.getAttribute("aria-pressed") !== "true"; };
 
   function draw() {
     const [name, id] = (location.hash.slice(1) || "bookings").split("/");
     if (!V[name] || name === "tab") return go("bookings");
-    if (!state.me && !OPEN.includes(name)) { view.innerHTML = frame({ bar: "Kinsppl", back: "./", html: panel(center("Sign in to see this", "It takes less than a minute.")), dock: btn("Sign up or sign in", "primary", 'data-do="signin"') }); return; }
+    if (state.me && !state.me.ready && !OPEN.includes(name) && !/^setup/.test(name)) { draft.next = location.hash.slice(1) || "bookings"; keep(); return location.replace("#setup"); }
+    if (!state.me && !OPEN.includes(name)) { document.title = "Sign in | Kinsppl"; view.innerHTML = frame({ bar: "Kinsppl", back: "./", html: panel(center("Sign in to see this", "It takes less than a minute.")), dock: btn("Sign up or sign in", "primary", 'data-do="signin"') }); return; }
+    sweep(state.bookings, "waiting", endOf);
     const v = V[name](id);
+    if (v === null) return;
     if (!v) return location.hash.slice(1).split("/")[0] === name ? go("bookings") : undefined;
     view.innerHTML = frame(v);
     document.title = `${v.bar} | Kinsppl`;
     scrollTo({ top: 0, behavior: "instant" });
+    $$("[data-many]", view).forEach(full);
     if (name === "live") tick();
     window.kinsSlide?.();
     KP.drawn?.(name, id);
@@ -115,50 +160,79 @@
   const frame = (v) => `<div class="k-bar"><a class="k-circle k-gl1 k-tap" href="${v.back}" aria-label="Back">${ICON.back}</a><h1>${v.bar}</h1><span></span></div><div class="k-page">${v.html}</div>${v.dock ? `<div class="k-dock">${v.dock}</div>` : ""}`;
 
   /* ---------------------------------- actions ---------------------------------- */
-  const err = (text) => { const e = $(".k-field-error", view); e.textContent = text; e.hidden = false; };
+  const err = (text) => { const e = $(".k-field-error", view); e.textContent = text; e.hidden = false; e.scrollIntoView({ block: "center" }); };
   const A = {
-    signin: () => signUp(draw),
+    signin: () => { const to = location.hash.slice(1); signUp(() => { if (!/^setup/.test(to)) { draft.next = to; keep(); } go("setup"); }); },
     setup1: () => {
-      const f = (n) => $(`[name=${n}]`, view).value.trim(), dob = f("dob");
+      const f = (n) => $(`[name=${n}]`, view)?.value.trim(), dob = f("dob");
       if (!f("first") || !f("last")) return err("Please add your first and last name.");
+      if (!f("city")) return err("Please add your city.");
+      if (contact([f("first"), f("last"), f("city")].join(" "))) return err("Please take out phone numbers, emails and links.");
       const b = new Date(dob + "T12:00"), min = new Date(); min.setFullYear(min.getFullYear() - 18);
-      if (!dob || isNaN(b)) return err("Please add your date of birth.");
-      if (b > min) return err("Kinsppl is only for people 18 and over.");
+      if (!state.me.ready) { if (!dob || isNaN(b)) return err("Please add your date of birth.");
+      if (b > min) return err("Kinsppl is only for people 18 and over."); }
       Object.assign(state.me, { first: f("first"), last: f("last"), city: f("city") }); save(); go("setup2");   // the date of birth is checked, not kept
     },
     setup2: () => { Object.assign(state.me, { langs: picked("langs"), likes: picked("likes") }); save(); go("setup3"); },
-    setup3: () => { state.me.about = $("[name=about]", view).value.trim(); A.finish(); },
+    setup3: () => { if (contact($("[name=about]", view).value)) return err("Please take out phone numbers, emails and links."); state.me.about = $("[name=about]", view).value.trim(); A.finish(); },
     finish: () => {
+      if (state.me.ready) { save(); return go("profile"); }
+      if (!state.me.first) return go("setup");
       state.me.ready = true; save();
       let back = null; try { back = sessionStorage.getItem("kp_back"); sessionStorage.removeItem("kp_back"); } catch { /* go home */ }
       if (draft.next) { const n = draft.next; delete draft.next; keep(); return go(n); }
       location.href = back && back.startsWith(location.origin) ? back : "./";
     },
-    review: () => { draft.note = $("[name=note]", view).value.trim(); if (!state.me?.ready) { draft.next = "pay"; keep(); return state.me ? go("setup") : signUp(() => go("setup")); } keep(); go("pay"); },
+    review: () => { if (contact($("[name=note]", view).value)) { err("Please take out phone numbers, emails and links."); return $("[name=note]", view).focus(); } draft.note = $("[name=note]", view).value.trim(); if (!state.me?.ready) { draft.next = "pay"; keep(); return state.me ? go("setup") : signUp(() => go("setup")); } keep(); go("pay"); },
     send: () => {
-      const b = { id: Date.now().toString(36), start: at(draft.day, draft.time).toISOString(), guests: draft.guests, total: X.price * draft.guests, note: draft.note, status: "waiting", pin: String(1000 + Math.floor(Math.random() * 9000)) };
+      const b = { id: Date.now().toString(36), start: at(draft.day, draft.time).toISOString(), guests: draft.guests, total: X.price * draft.guests, note: draft.note, status: "waiting", created: Date.now(), pin: String(1000 + Math.floor(Math.random() * 9000)) };
       state.bookings.unshift(b); save(); for (const key of ["time", "note"]) delete draft[key]; keep(); location.replace("#sent/" + b.id);
     },
-    accept: ({ id }) => { get(id).status = "confirmed"; save(); go("accepted/" + id); },
+    accept: ({ id }) => { const b = get(id); if (b.custom) { Object.assign(b, { status: "offered", total: 60, created: Date.now() }); save(); return go("booking/" + id); } b.status = "confirmed"; save(); go("accepted/" + id); },
+    offeryes: ({ id }) => { get(id).status = "confirmed"; save(); go("accepted/" + id); },
+    offerno: ({ id }) => { get(id).status = "cancelled"; save(); V.tab = "Cancelled"; go("bookings"); },
+    /* a new time: one person asks, the other says yes or no. It works for a booking and for a host's request. */
+    change: ({ id }) => {
+      if (!still()) return;
+      const b = get(id), start = at(draft.mv.day, draft.mv.time).toISOString(); delete b.said;
+      if (b.status === "waiting") Object.assign(b, { start, created: Date.now(), said: "Your request has the new time." }); else b.move = { start, by: "guest", created: Date.now(), late: !free(b) };
+      delete draft.mv; keep(); save(); location.replace("#booking/" + id);
+    },
+    moveyes: ({ id }) => { const b = both(id); if (b.move.late) b.fixed = true; Object.assign(b, { start: b.move.start, said: "The new time is agreed." }); delete b.move; if (b.status === "ask") b.status = "confirmed"; save(); draw(); },
+    moveno: ({ id }) => { const b = both(id); delete b.move; b.said = "The time stays the same."; save(); draw(); },
+    /* create your own */
+    mksend: () => {
+      const o = draft.mk;
+      if ((o.title || "").trim().length < 5) return err("Please give it a name.");
+      if ((o.what || "").trim().length < 20) return err("Please say a little more about what you want to do.");
+      if (!(o.place || "").trim()) return err("Please add the name of a public place.");
+      if (contact([o.title, o.what, o.place].join(" "))) return err("Please take out phone numbers, emails and links.");
+      if (!o.time || !still()) return err("Please pick a day and a start time.");
+      if (!$("#agree").checked) return err("Please agree to the Terms and Community Guidelines.");
+      if (!state.me?.ready) { draft.next = "create"; keep(); return state.me ? go("setup") : signUp(() => go("setup")); }
+      const b = { id: Date.now().toString(36), custom: true, title: o.title.trim(), place: o.place.trim(), minutes: +o.mins, start: at(o.day, o.time).toISOString(), guests: +o.guests, total: null, note: o.what.trim(), status: "waiting", created: Date.now(), pin: String(1000 + Math.floor(Math.random() * 9000)) };
+      state.bookings.unshift(b); save(); delete draft.mk; keep(); location.replace("#sent/" + b.id);
+    },
     cancel: ({ id }) => {
       const b = get(id), s = sheet(b.status === "waiting" ? "Cancel this request?" : "Cancel this booking?", `${panel(booking(b, "", false))}${panel(k(b.status === "waiting" || free(b) ? "You won't be charged" : "Less than 24 hours to go"), p(b.status === "waiting" || free(b) ? "The hold on your card ends." : "It is too late to cancel for free, so you pay the full price."))}<div class="kp-gap"></div>${k("Why? (optional)")}${choices("why", ["My plans changed", "I found another time", "I feel unsure", "Something else"])}<div class="kp-gap"></div>`, btn("Cancel it", "secondary k-danger", "data-yes") + btn("Keep it", "primary", "data-x"));
-      $("[data-yes]", s).onclick = () => { b.status = "cancelled"; save(); closeSheet(); V.tab = "Cancelled"; go("bookings"); };
+      $("[data-yes]", s).onclick = () => { b.late = b.status === "confirmed" && !free(b); b.status = "cancelled"; save(); closeSheet(); V.tab = "Cancelled"; go("bookings"); };
     },
-    begin: ({ id }) => { const b = get(id); b.status = "live"; b.liveEnd = Date.now() + X.minutes * 6e4; save(); location.replace("#live/" + id); },
-    more: () => { const s = sheet(`More time with ${HOST}`, `${k("Add")}${choices("add", ["15 min", "30 min", "45 min", "1 hr"], ["30 min"])}${panel(p(`${HOST} has to say yes. Your time keeps running until he does.`), q("You see the price before you agree.")).replace("k-panel", "k-panel kp-gap")}${preview("Preview: nothing is sent.")}<div class="kp-gap"></div>`, btn(`Ask ${HOST}`, "primary", "data-yes")); $("[data-yes]", s).onclick = closeSheet; },
+    begin: ({ id }) => { const b = get(id); delete b.move; b.status = "live"; b.liveEnd = Date.now() + (b.minutes ?? X.minutes) * 6e4; save(); location.replace("#live/" + id); },
+    more: ({ id }) => { const s = sheet(`More time with ${HOST}`, `${k("Add")}${choices("add", ["15 min", "30 min", "45 min", "1 hr"], ["30 min"])}${panel(p(`${HOST} has to say yes. Your time keeps running until he does.`), q("You see the price before you agree.")).replace("k-panel", "k-panel kp-gap")}${preview("Preview: nothing is sent.")}<div class="kp-gap"></div>`, btn(`Ask ${HOST}`, "primary", "data-yes")); $("[data-yes]", s).onclick = () => { get(id).asked = picked("add", s)[0]; save(); closeSheet(); draw(); }; },
     leave: ({ id }) => {
-      const s = sheet("Leave early?", `${panel(p("You can leave at any time."), q(`${HOST} is told that your time has ended.`))}<div class="kp-gap"></div>`, btn("Leave now", "secondary k-danger", "data-yes") + btn("Stay", "primary", "data-x"));
+      const s = sheet("Leave early?", `${panel(p("You can leave at any time. There is no refund for the time left."), q(`${HOST} is told that your time has ended. If something went wrong, use Report a problem.`))}<div class="kp-gap"></div>`, btn("Leave now", "secondary k-danger", "data-yes") + btn("Stay", "primary", "data-x"));
       $("[data-yes]", s).onclick = () => { closeSheet(); A.over(id); };
     },
     over: (id) => { get(id).status = "feedback"; save(); location.replace("#end/" + id); },
-    feedback: ({ id }) => { const b = get(id); Object.assign(b, { status: "done", rating: $$(".k-hearts .k-on", view).length, good: picked("good") }); save(); V.tab = "Past"; go("bookings"); },
+    feedback: ({ id }) => { if (contact($("[name=words]", view).value)) return err("Please take out phone numbers, emails and links."); const b = get(id); Object.assign(b, { status: "done", rating: $$(".k-hearts .k-on", view).length, good: picked("good") }); save(); V.tab = "Past"; go("bookings"); },
     say: () => {
       const i = $("[name=msg]", view), text = i.value.trim(); if (!text) return;
-      if (/\S+@\S+\.\S+|https?:|www\.|(\d[\s().-]*){7,}/i.test(text)) { const s = $(".k-talk [role=status]", view); s.textContent = "Phone numbers, emails and links are blocked. Please take them out."; s.classList.add("kp-bad"); return i.focus(); }
+      if (contact(text)) { const s = $(".k-talk [role=status]", view); s.textContent = "Phone numbers, emails and links are blocked. Please take them out."; s.classList.add("kp-bad"); return i.focus(); }
       state.chat.push({ text, at: Date.now() }); save(); draw(); scrollTo({ top: document.body.scrollHeight, behavior: "instant" });
     },
     out: () => { state.me = null; save(); location.href = "./"; },
     delete: () => {
+      if (state.bookings.some((b) => [...OPEN_PLAN, "feedback"].includes(b.status)) || state.asks.some((a) => ["confirmed", "live", "feedback"].includes(a.status))) return void sheet("Finish your plans first", `${panel(p("You have a plan that is still open. Cancel it or finish it, then you can delete your account."))}<div class="kp-gap"></div>`, btn("OK", "primary", "data-x"));
       const s = sheet("Delete your account?", `${panel(`<ul class="k-facts k-bare"><li>Your profile is hidden right away.</li><li>Your information is deleted within 90 days.</li><li>We keep only what the law asks for.</li></ul>`)}<label class="k-lab kp-gap">Type DELETE to confirm<input name="word" autocomplete="off" autocapitalize="characters"></label>`, btn("Delete", "secondary k-danger", "data-yes disabled") + btn("Keep my account", "primary", "data-x"));
       const y = $("[data-yes]", s); $("[name=word]", s).oninput = (e) => (y.disabled = e.target.value.trim().toUpperCase() !== "DELETE"); y.onclick = () => { reset(); try { sessionStorage.removeItem("kp_draft"); } catch { /* nothing kept */ } location.href = "./"; };
     },
@@ -168,13 +242,17 @@
   document.addEventListener("click", (e) => {
     const c = e.target.closest(".k-choice");
     if (c) {
-      const g = c.parentElement, on = c.getAttribute("aria-pressed") !== "true", max = +g.dataset.many, name = g.dataset.name, must = ["day", "time", "guests", "add"].includes(name);
-      if (max) { if (on && $$('[aria-pressed="true"]', g).length >= max) return; c.setAttribute("aria-pressed", on); return; }
+      const g = c.parentElement, on = c.getAttribute("aria-pressed") !== "true", max = +g.dataset.many, name = g.dataset.name, must = ["day", "time", "guests", "add", "wday", "wtime", "mkmins", "mkguests"].includes(name);
+      if (max) { if (on && $$('[aria-pressed="true"]', g).length >= max) return; c.setAttribute("aria-pressed", on); full(g); return; }
       for (const x of g.children) x.setAttribute("aria-pressed", x === c && (on || must));
       if (["day", "time", "guests"].includes(name) && view.contains(c)) {
-        draft[name] = name === "time" ? c.dataset.v : +c.dataset.v; keep();
+        draft[name] = name === "time" ? c.dataset.v : +c.dataset.v;
+        if (name === "day") { if (draft.time && !bookable(draft.day, draft.time)) delete draft.time; for (const x of $$('[data-name="time"] .k-choice', view)) { x.disabled = !bookable(draft.day, x.dataset.v); x.setAttribute("aria-pressed", x.dataset.v === draft.time); } }
+        keep();
         $("[data-ends]").textContent = ends(); $("[data-total]").firstChild.textContent = `$${X.price * draft.guests} `; $('[data-do="review"]').disabled = !draft.time;
       }
+      if (name === "wday") { W.o.day = +c.dataset.v; again(); } else if (name === "wtime") { W.o.time = c.dataset.v; again(); }
+      if (name === "mkmins") { draft.mk.mins = c.dataset.v; W.times = guestTimes(+c.dataset.v); again(); } else if (name === "mkguests") { draft.mk.guests = c.dataset.v; keep(); }
       return;
     }
     const heart = e.target.closest("[data-heart-n]");
@@ -185,7 +263,8 @@
   });
   document.addEventListener("input", (e) => {
     if (e.target.name === "pin") { e.target.value = e.target.value.replace(/\D/g, ""); const b = $('[data-do="begin"]'); if (b) b.disabled = e.target.value.length !== 4; }
-    if (e.target.id === "agree") $('[data-do="send"]').disabled = !e.target.checked;
+    if (e.target.id === "agree") { const b = $('[data-do="send"]'); if (b) b.disabled = !e.target.checked; }
+    if (/^mk/.test(e.target.name) && draft.mk) { draft.mk[e.target.name.slice(2)] = e.target.value; keep(); }
     if (e.target.name === "note") { draft.note = e.target.value; keep(); }
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.name === "msg") A.say(); });
@@ -197,7 +276,7 @@
     paint(); timer = setInterval(paint, 1000);
   }
   addEventListener("hashchange", () => { closeSheet(); draw(); });
-  KP.ui = { V, A, go, draw, draft, keep, view, $, $$, X, at, clock, day, money, panel, h, k, p, q, center, row, rows, choice, choices, picked, area, input, tag, TAG, preview, HEART: HEART.innerHTML };
+  KP.ui = { sweep, pickWhen, still, when, newTime, DAY, DAYS, REPORT, V, A, go, draw, draft, keep, view, $, $$, X, at, clock, day, money, panel, h, k, p, q, center, row, rows, choice, choices, picked, area, input, tag, TAG, preview, HEART: HEART.innerHTML };
   // kinsperson.js adds its views before the first one is drawn
   document.addEventListener("DOMContentLoaded", () => { if (state.me && !state.me.ready && !location.hash) location.hash = "setup"; else draw(); });
 })();

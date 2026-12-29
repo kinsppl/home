@@ -12,3 +12,6 @@ main > section h2 { font: var(--k-p-name); letter-spacing: -.02em; margin: 0 0 8
 .kp-foot, .kp-foot a { color: var(--k-navy) !important; } .kp-foot a { font: var(--k-p-body) !important; } .kp-foot li a { display: inline-block; padding: 4px 0; } .kp-foot li { margin-block: 0; }
 .kp-foot-brand p { font: var(--k-p-body) !important; color: var(--k-quiet) !important; } .kp-foot-h { font: var(--k-p-tag) !important; color: var(--k-quiet) !important; } .kp-foot-copy { font: var(--k-p-help) !important; color: var(--k-quiet) !important; }
 main b, main strong { font-weight: 600; }
+main > section p:last-child, main > section ul:last-child { margin-bottom: 0; } main > section .k-btn { text-decoration: none; color: var(--k-navy); } #contact .k-primary { color: #fff; width: 100%; } main > section .after { margin-top: 16px; font: var(--k-p-help); color: var(--k-quiet); } #contact .k-lab { font: var(--k-p-name); }
+main > section[hidden] { display: none; }
+main > section li a, main > section p a:not(.k-btn) { display: inline-block; padding: 2px 0; }
