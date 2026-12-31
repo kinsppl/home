@@ -166,6 +166,15 @@
     if (!pill.dataset.ready) requestAnimationFrame(() => (pill.dataset.ready = "1"));
   }
 
+  /** Someone you blocked, and what they offer, is not shown. The number read to screen readers follows. */
+  function hideBlocked() {
+    const gone = $$("[data-by]", main).filter((c) => KP.isBlocked(c.dataset.by));
+    if (!gone.length) return;
+    gone.forEach((c) => c.remove());
+    const n = $$("[data-count]", main).length, say = $("[aria-live]", main);
+    say.textContent = tab === "people" ? (n ? `${n} people in Toronto and the GTA` : "Nobody to show in Toronto and the GTA yet") : `${n} ${n === 1 ? "experience" : "experiences"} in Toronto and the GTA`;
+  }
+
   function setTab(next) {
     const changed = next !== tab || !main.dataset.tab;
     tab = next;
@@ -173,6 +182,7 @@
     if (changed) {
       main.dataset.tab = tab;
       main.replaceChildren(tpl("tab-" + tab));
+      hideBlocked();
       paintHearts();
       animateCards();
       window.kinsSlide?.(); // long titles and pill rows slide by themselves
