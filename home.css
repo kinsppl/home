@@ -70,3 +70,16 @@ html { scroll-behavior: smooth; } #activities { scroll-margin-top: 72px; }
 .kp-main { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; } .kp-main:focus-visible { outline: 3px solid var(--k-navy); outline-offset: -3px; }
 @media (max-width: 350px) { .k-dock:has(> .k-secondary + .k-primary) { gap: 8px; } .k-dock > .k-btn { padding-inline: 12px; } }
 [data-when] { margin: 12px 0; } .kp-gap + .k-panel { margin-top: 12px; } .k-panel + .kp-gap:empty { margin-top: 0; } .k-sum > :first-child { flex: none; } .k-sum > :last-child { text-align: right; }
+
+/* The profile menu: its lines, Sign out and the number of things waiting. Beside Share on pages with a Back button. */
+.kp-me .k-menu { width: 248px; max-height: calc(100dvh - 88px); overflow-y: auto; } .k-menu hr { width: auto; height: 1px; margin: 6px 14px; border: 0; background: rgb(0 13 51/.12); }
+.k-menu button { display: flex; align-items: center; gap: 12px; width: 100%; height: 44px; padding: 0 14px; border: 0; border-radius: var(--k-round); background: none; color: var(--k-navy); font: 500 16px/1 var(--k-font); letter-spacing: -.02em; text-align: left; cursor: pointer; }
+.k-menu a, .k-menu button { flex: none; } .k-menu a:hover, .k-menu button:hover { background: rgb(0 13 51/.04); }
+.kp-count { display: grid; place-items: center; box-sizing: border-box; min-width: 20px; height: 20px; margin-left: auto; padding: 0 6px; border-radius: 10px; background: var(--k-bad); color: #fff; font: 600 12px/1 var(--k-font); letter-spacing: 0; } .kp-count.kp-on { position: absolute; top: -4px; right: -4px; margin: 0; }
+.kp-side { display: flex; gap: 8px; } .k-bar:has(> .kp-side) { grid-template-columns: 96px 1fr 96px; }
+
+/* Edit itinerary, and a person you blocked */
+.kp-stop { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; } .kp-stop .k-k { flex: 1; margin: 0; }
+.kp-plan { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; } .kp-plan b { display: block; font: var(--k-p-name); letter-spacing: -.02em; }
+.kp-blocked { margin-bottom: 16px; }
+.k-bar:has([data-me][aria-expanded="true"]) { z-index: 40; } /* the open menu sits over the buttons at the bottom */
