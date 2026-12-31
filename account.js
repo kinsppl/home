@@ -1,13 +1,48 @@
 /* Accounts, on every page: the sign up sheet, the profile button with its menu, and what this browser remembers.
-   PREVIEW: there is no server yet. No account is made, no email is sent and no password is kept. Set PREVIEW to false when the back end is connected. */
+   Messages are real: they go to Jaywhy's Telegram and his answers come back (src/chat.js in kinsppl/data).
+   PREVIEW: the rest has no server yet. No account is made, no email is sent and no password is kept. Set PREVIEW to false when the back end is connected. */
 window.KP = (() => {
   const PREVIEW = true;
   const KEY = "kp_preview_v1";
-  const EMPTY = { me: null, bookings: [], chat: [], host: null, offers: [], asks: [], blocked: [] };
+  const EMPTY = { me: null, bookings: [], chat: [], host: null, offers: [], asks: [], blocked: [], chatKey: "", seen: 0, left: 3, stopped: false };
   const load = () => { try { return { ...structuredClone(EMPTY), ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return structuredClone(EMPTY); } };
   const state = load();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch { return false; /* kept for this visit only */ } };
   const reset = () => { try { for (const key of [KEY, "kp_saved", "kp_wishlists_v2"]) localStorage.removeItem(key); } catch { /* nothing kept */ } Object.assign(state, structuredClone(EMPTY)); };
+
+  /* --------------------------- messages with Jaywhy --------------------------- */
+  // The key opens this chat, so it stays in this browser. A chat started on one phone is not on another until there are accounts.
+  const CHAT = "https://data.kinsppl.workers.dev/chat";
+  const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  if (!state.chatKey && state.chat.length) state.chat = [];   // from the preview: these were never sent
+  const talk = {
+    open: false,   // the chat is on screen
+    unread: () => state.chat.filter((m) => m.by === "host" && m.n > state.seen).length,
+    async call(what, more = {}) {
+      const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 12000);
+      try { const r = await fetch(CHAT, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ do: what, key: state.chatKey, ...more }), signal: stop.signal }); return { ok: r.ok, ...(await r.json().catch(() => ({}))) }; } catch { return { ok: false, error: "offline" }; } finally { clearTimeout(timer); }
+    },
+    take(r) {
+      const have = new Set(state.chat.map((m) => m.n)), fresh = r.messages.filter((m) => !have.has(m.n)), changed = fresh.length || r.left !== state.left || r.stopped !== state.stopped;
+      if (!changed) return;
+      state.chat = [...state.chat, ...fresh].sort((a, b) => a.n - b.n); state.left = r.left; state.stopped = r.stopped; save();
+      document.dispatchEvent(new Event("kp-chat"));
+    },
+    async load() { const key = state.chatKey; if (!key || !state.me) return; const r = await talk.call("read", { after: state.chat.at(-1)?.n ?? 0 }); if (r.ok && key === state.chatKey) talk.take(r); },
+    /** Returns "" when it arrived, or why not. */
+    async send(text) {
+      if (!state.chatKey) { state.chatKey = hex(32); save(); }
+      if (talk.last?.text !== text) talk.last = { text, cid: hex(16) };   // trying again never sends it twice
+      const r = await talk.call("send", { text, cid: talk.last.cid, name: `${state.me.first} ${(state.me.last || "").slice(0, 1)}${state.me.last ? "." : ""}`.trim() });
+      if (!r.ok) return r.error || "offline";
+      delete talk.last; talk.take(r); return "";
+    },
+  };
+  /** Every 4 seconds while the chat is open, every 30 on other pages, never in the background. */
+  let looked = 0;
+  const listen = async () => { if (!document.hidden && (talk.open || Date.now() - looked > 29000)) { looked = Date.now(); await talk.load(); } setTimeout(listen, 4000); };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) talk.load(); });
+
   /** Phone numbers, emails and links never go into anything another person reads. */
   const contact = (t) => /\S+@\S+\.\S+|https?:|www\.|(\d[\s().-]*){7,}/i.test(t || "");
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -94,6 +129,7 @@ window.KP = (() => {
   const MENU = [["my.html#profile", "person", "Profile"], ["./", "home", "Home"], ["my.html#saved", "heart", "Saved"], ["my.html#messages", "chat", "Messages"], ["my.html#bookings", "cal", "Bookings"]];
   /** How many plans wait for this person: a price to answer, a new time to answer, or feedback to give. */
   const waiting = () => ({
+    Messages: state.blocked.length ? 0 : talk.unread(),
     Bookings: state.bookings.filter((b) => ["offered", "feedback"].includes(b.status) || b.move?.by === "host").length,
     Hosting: state.asks.filter((a) => (a.status === "ask" && a.move?.by !== "host") || a.status === "feedback" || a.move?.by === "guest").length,
   });
@@ -107,12 +143,26 @@ window.KP = (() => {
   };
   /** The profile button with its menu. `round` is the small one beside Share on pages with a Back button. */
   function meBox(round = false) {
-    const n = waiting(), now = here(), all = n.Bookings + n.Hosting;
+    const n = waiting(), now = here(), all = n.Messages + n.Bookings + n.Hosting;
     const link = ([href, icon, text]) => `<a href="${href}"${text === now ? ' aria-current="page"' : ""}>${ICON[icon]}${text}${count(n[text])}</a>`;
     const hosting = state.host ? ["my.html#hosting", "people", "Hosting"] : ["my.html#become", "people", "Become a Kinsperson"];
     return `<div class="kp-me"><button type="button" class="${round ? "k-circle" : "k-profile-pill"} k-gl1 k-tap" data-me aria-expanded="false" aria-label="Your account${all ? `, ${all} waiting for you` : ""}">${round ? ICON.person : `<span class="k-finder">${ICON.person}</span>${ICON.down}`}${all ? `<span class="kp-count kp-on" aria-hidden="true">${all}</span>` : ""}</button><nav class="k-menu" aria-label="Your account" hidden>${MENU.map(link).join("")}<hr>${link(hosting)}${link(["https://kinship.kinsppl.com/", "coin", "Earn Kinscoins"])}<hr><button type="button" data-signout>${ICON.out}Sign out</button></nav></div>`;
   }
-  const signOut = () => { state.me = null; save(); location.href = "./"; };
+  function signOut() {
+    const leave = () => { state.me = null; save(); location.href = "./"; };
+    if (!state.chat.length) return leave();
+    const s = sheet("Sign out", `<div class="k-panel"><p class="k-b">Your chat with Jaywhy is kept on this phone. If other people use it, delete the chat first.</p></div><p class="k-q kp-bad" role="alert" hidden>Not deleted. Please check your connection and try again.</p><div class="kp-gap"></div>`, btn("Delete chat", "secondary k-danger", "data-wipe") + btn("Sign out", "primary", "data-yes"));
+    s.querySelector("[data-yes]").onclick = leave;
+    s.querySelector("[data-wipe]").onclick = async () => { if (await forget()) leave(); else s.querySelector("[role=alert]").hidden = false; };
+  }
+  /** Deletes the chat on the server first, then here. False when the server could not be reached. */
+  async function forget() {
+    if (state.chatKey && !(await talk.call("delete")).ok) return false;
+    Object.assign(state, { chat: [], chatKey: "", seen: 0, left: 3, stopped: false }); save(); return true;
+  }
+  /** New number, same menu. An open menu is left alone. */
+  function recount() { for (const x of document.querySelectorAll(".kp-me")) if (x.lastElementChild.hidden) x.outerHTML = meBox(x.firstElementChild.classList.contains("k-circle")); }
+  document.addEventListener("kp-chat", recount);
   function menus(but) {
     for (const box of document.querySelectorAll(".kp-me")) if (box !== but) { box.lastElementChild.hidden = true; box.firstElementChild.setAttribute("aria-expanded", false); }
   }
@@ -138,18 +188,19 @@ window.KP = (() => {
     }
   }
   topRight();
+  listen();
 
   /* ------------------------------- report or block ------------------------------- */
   const PEOPLE = { "jaywhy-kim": "Jaywhy" };   // everyone who can be blocked, by page name
   const isBlocked = (slug) => state.blocked.includes(slug);
-  const unblock = (slug) => { state.blocked = state.blocked.filter((x) => x !== slug); save(); location.reload(); };
+  const unblock = async (slug) => { state.blocked = state.blocked.filter((x) => x !== slug); save(); if (state.chatKey) await talk.call("unblock"); location.reload(); };
   function block(slug) {
     const name = PEOPLE[slug], open = state.bookings.some((b) => ["confirmed", "live"].includes(b.status));
-    const s = sheet(`Block ${name}?`, `<div class="k-panel"><ul class="k-facts k-bare"><li>${name} can't message you, and you can't message him.</li><li>You won't see him or his experiences on Home.</li><li>Requests he hasn't said yes to are cancelled. You pay nothing.</li></ul></div>${open ? `<div class="k-panel"><p class="k-b">You still have a booking with ${name}. Blocking doesn't cancel it. You can cancel it in Bookings.</p></div>` : ""}<p class="k-q">${name} isn't told. In an emergency, call 911 first.</p><div class="kp-gap"></div>`, btn(`Block ${name}`, "secondary k-danger", "data-yes") + btn("Go back", "primary", "data-x"));
-    s.querySelector("[data-yes]").onclick = () => {
+    const s = sheet(`Block ${name}?`, `<div class="k-panel"><ul class="k-facts k-bare"><li>${name} can't message you, and you can't message him.</li><li>You won't see him or his experiences on Home.</li><li>Requests he hasn't said yes to are cancelled. You pay nothing.</li></ul></div>${open ? `<div class="k-panel"><p class="k-b">You still have a booking with ${name}. Blocking doesn't cancel it. You can cancel it in Bookings.</p></div>` : ""}<p class="k-q">We don't send ${name} a notice. In an emergency, call 911 first.</p><div class="kp-gap"></div>`, btn(`Block ${name}`, "secondary k-danger", "data-yes") + btn("Go back", "primary", "data-x"));
+    s.querySelector("[data-yes]").onclick = async () => {
       if (!isBlocked(slug)) state.blocked.push(slug);
       for (const b of state.bookings) if (["waiting", "offered"].includes(b.status)) b.status = "cancelled";
-      save(); location.reload();
+      save(); if (state.chatKey) await talk.call("block"); location.reload();
     };
   }
   function reportOrBlock(slug) {
@@ -165,5 +216,5 @@ window.KP = (() => {
     x.querySelector("[data-unblock]").onclick = () => unblock(x.dataset.person);
     for (const y of document.querySelectorAll('.k-float, a.k-btn[href="my.html#chat"], [href="my.html#plan"]')) y.remove();
   }
-  return { PREVIEW, state, save, reset, esc, contact, ICON, btn, sheet, closeSheet, signUp, meBox, signOut, PEOPLE, isBlocked, unblock };
+  return { PREVIEW, state, save, reset, esc, contact, ICON, btn, sheet, closeSheet, signUp, meBox, signOut, PEOPLE, isBlocked, unblock, talk, forget, recount };
 })();
