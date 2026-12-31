@@ -12,7 +12,7 @@ window.KP = (() => {
 
   /* --------------------------- messages with Jaywhy --------------------------- */
   // The key opens this chat, so it stays in this browser. A chat started on one phone is not on another until there are accounts.
-  const CHAT = ["https://kinsppl-server.kinsppl.workers.dev/chat", "https://data.kinsppl.workers.dev/chat"];   // the second is the old name: remove it some days after the rename (Dec 31, 2026)
+  const CHAT = ["https://jaywhynot-server.kinsppl.workers.dev/chat", "https://data.kinsppl.workers.dev/chat"];   // the second is the old name: remove it some days after the rename (Dec 31, 2026)
   const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
   if (!state.chatKey && state.chat.length) state.chat = [];   // from the preview: these were never sent
   state.bookings = state.bookings.filter((b) => b.hv !== undefined);   // the same
