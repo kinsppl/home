@@ -1,10 +1,10 @@
 /* Accounts, on every page: the sign up sheet, the profile button with its menu, and what this browser remembers.
-   Messages are real: they go to Jaywhy's Telegram and his answers come back (src/chat.js in kinsppl/data).
+   Messages and bookings are real: they go to Jaywhy's Telegram and his answers come back (src/chat.js in kinsppl/data).
    PREVIEW: the rest has no server yet. No account is made, no email is sent and no password is kept. Set PREVIEW to false when the back end is connected. */
 window.KP = (() => {
   const PREVIEW = true;
   const KEY = "kp_preview_v1";
-  const EMPTY = { me: null, bookings: [], chat: [], host: null, offers: [], asks: [], blocked: [], chatKey: "", seen: 0, left: 3, stopped: false };
+  const EMPTY = { me: null, bookings: [], chat: [], host: null, offers: [], asks: [], blocked: [], chatKey: "", seen: 0, left: 3, stopped: false, busy: [], looked: {}, pay: "" };
   const load = () => { try { return { ...structuredClone(EMPTY), ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return structuredClone(EMPTY); } };
   const state = load();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch { return false; /* kept for this visit only */ } };
@@ -15,32 +15,59 @@ window.KP = (() => {
   const CHAT = "https://data.kinsppl.workers.dev/chat";
   const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
   if (!state.chatKey && state.chat.length) state.chat = [];   // from the preview: these were never sent
+  state.bookings = state.bookings.filter((b) => b.hv !== undefined);   // the same
   const talk = {
     open: false,   // the chat is on screen
+    near: false,   // a booking is on screen
     unread: () => state.chat.filter((m) => m.by === "host" && m.n > state.seen).length,
     async call(what, more = {}) {
       const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 12000);
       try { const r = await fetch(CHAT, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ do: what, key: state.chatKey, ...more }), signal: stop.signal }); return { ok: r.ok, ...(await r.json().catch(() => ({}))) }; } catch { return { ok: false, error: "offline" }; } finally { clearTimeout(timer); }
     },
+    /** Every answer of the server holds all bookings of this chat, as they are now. */
+    books(r) {
+      if (r.busy) state.busy = r.busy; if (r.pay !== undefined) state.pay = r.pay;
+      if (!r.bookings || JSON.stringify(r.bookings) === JSON.stringify(state.bookings)) return save();
+      state.bookings = r.bookings; save(); document.dispatchEvent(new Event("kp-books"));
+    },
     take(r) {
+      talk.books(r);
       const have = new Set(state.chat.map((m) => m.n)), fresh = r.messages.filter((m) => !have.has(m.n)), changed = fresh.length || r.left !== state.left || r.stopped !== state.stopped;
       if (!changed) return;
       state.chat = [...state.chat, ...fresh].sort((a, b) => a.n - b.n); state.left = r.left; state.stopped = r.stopped; save();
       document.dispatchEvent(new Event("kp-chat"));
     },
     async load() { const key = state.chatKey; if (!key || !state.me) return; const r = await talk.call("read", { after: state.chat.at(-1)?.n ?? 0 }); if (r.ok && key === state.chatKey) talk.take(r); },
+    /** The times that are gone. Works without an account too. */
+    async free() { const r = await talk.call("busy", { key: state.chatKey || hex(32) }); if (r.ok && JSON.stringify([r.busy, r.pay]) !== JSON.stringify([state.busy, state.pay])) { state.busy = r.busy; state.pay = r.pay ?? ""; save(); return true; } return false; },
+    key() { if (!state.chatKey) { state.chatKey = hex(32); save(); } },
+    name: () => `${state.me.first} ${(state.me.last || "").slice(0, 1)}${state.me.last ? "." : ""}`.trim(),
+    /** Asks for a booking. Returns { id }, with { url } when the card comes first, or { error }. */
+    async book(booking) {
+      talk.key(); const same = JSON.stringify(booking);
+      if (talk.asked?.same !== same) talk.asked = { same, cid: hex(16) };   // trying again never asks twice
+      const r = await talk.call("book", { booking: { ...booking, about: state.me.about || "", langs: state.me.langs || [] }, cid: talk.asked.cid, name: talk.name() });
+      if (r.bookings) talk.take(r); if (!r.ok) return { error: r.error || "offline" };
+      if (!r.url) delete talk.asked; return { id: r.id, url: r.url };
+    },
+    /** Does something with a booking. Returns "" or why not. */
+    async act(id, act, more) { const r = await talk.call("act", { id, act, more }); if (r.bookings) talk.take(r); return r.ok ? "" : r.error || "offline"; },
+    /** Opens the payment page for a price he sent. Returns { url } or { error }. */
+    async pay(id) { const r = await talk.call("act", { id, act: "pay" }); if (r.bookings) talk.take(r); return r.ok ? { url: r.url } : { error: r.error || "offline" }; },
+    /** Back from the payment page: how is the booking now? */
+    async check(id) { const r = await talk.call("act", { id, act: "check" }); if (r.bookings) talk.take(r); return r.ok ? r.now : r.error || "offline"; },
     /** Returns "" when it arrived, or why not. */
     async send(text) {
-      if (!state.chatKey) { state.chatKey = hex(32); save(); }
+      talk.key();
       if (talk.last?.text !== text) talk.last = { text, cid: hex(16) };   // trying again never sends it twice
-      const r = await talk.call("send", { text, cid: talk.last.cid, name: `${state.me.first} ${(state.me.last || "").slice(0, 1)}${state.me.last ? "." : ""}`.trim() });
+      const r = await talk.call("send", { text, cid: talk.last.cid, name: talk.name() });
       if (!r.ok) return r.error || "offline";
       delete talk.last; talk.take(r); return "";
     },
   };
-  /** Every 4 seconds while the chat is open, every 30 on other pages, never in the background. */
+  /** Every 4 seconds while the chat or a booking is open, every 30 on other pages, never in the background. */
   let looked = 0;
-  const listen = async () => { if (!document.hidden && (talk.open || Date.now() - looked > 29000)) { looked = Date.now(); await talk.load(); } setTimeout(listen, 4000); };
+  const listen = async () => { if (!document.hidden && (talk.open || talk.near || Date.now() - looked > 29000)) { looked = Date.now(); await talk.load(); } setTimeout(listen, 4000); };
   document.addEventListener("visibilitychange", () => { if (!document.hidden) talk.load(); });
 
   /** Phone numbers, emails and links never go into anything another person reads. */
@@ -127,10 +154,10 @@ window.KP = (() => {
 
   /* --------------------- profile button and menu (top right) --------------------- */
   const MENU = [["my.html#profile", "person", "Profile"], ["./", "home", "Home"], ["my.html#saved", "heart", "Saved"], ["my.html#messages", "chat", "Messages"], ["my.html#bookings", "cal", "Bookings"]];
-  /** How many plans wait for this person: a price to answer, a new time to answer, or feedback to give. */
+  /** How many plans wait for this person: news from Jaywhy, a price to answer, or feedback to give. */
   const waiting = () => ({
     Messages: state.blocked.length ? 0 : talk.unread(),
-    Bookings: state.bookings.filter((b) => ["offered", "feedback"].includes(b.status) || b.move?.by === "host").length,
+    Bookings: state.bookings.filter((b) => ["offered", "feedback"].includes(b.status) || b.hv > (state.looked[b.id] ?? 0)).length,
     Hosting: state.asks.filter((a) => (a.status === "ask" && a.move?.by !== "host") || a.status === "feedback" || a.move?.by === "guest").length,
   });
   const count = (n) => (n ? `<span class="kp-count">${n}<span class="sr-only"> waiting for you</span></span>` : "");
@@ -150,19 +177,21 @@ window.KP = (() => {
   }
   function signOut() {
     const leave = () => { state.me = null; save(); location.href = "./"; };
-    if (!state.chat.length) return leave();
-    const s = sheet("Sign out", `<div class="k-panel"><p class="k-b">Your chat with Jaywhy is kept on this phone. If other people use it, delete the chat first.</p></div><p class="k-q kp-bad" role="alert" hidden>Not deleted. Please check your connection and try again.</p><div class="kp-gap"></div>`, btn("Delete chat", "secondary k-danger", "data-wipe") + btn("Sign out", "primary", "data-yes"));
+    if (!state.chat.length && !state.bookings.length) return leave();
+    const open = state.bookings.some((b) => ["waiting", "offered", "confirmed", "live"].includes(b.status));
+    const s = sheet("Sign out", `<div class="k-panel"><p class="k-b">Your chat and bookings with Jaywhy are kept on this phone. ${open ? "You have an open booking. Cancel it first if you want to delete them." : "If other people use it, delete them first."}</p></div><p class="k-q kp-bad" role="alert" hidden>Not deleted. Please check your connection and try again.</p><div class="kp-gap"></div>`, (open ? "" : btn("Delete both", "secondary k-danger", "data-wipe")) + btn("Sign out", "primary", "data-yes"));
     s.querySelector("[data-yes]").onclick = leave;
-    s.querySelector("[data-wipe]").onclick = async () => { if (await forget()) leave(); else s.querySelector("[role=alert]").hidden = false; };
+    if (!open) s.querySelector("[data-wipe]").onclick = async () => { if (await forget()) leave(); else s.querySelector("[role=alert]").hidden = false; };
   }
-  /** Deletes the chat on the server first, then here. False when the server could not be reached. */
+  /** Deletes the chat and the bookings on the server first, then here. False when the server could not be reached. */
   async function forget() {
     if (state.chatKey && !(await talk.call("delete")).ok) return false;
-    Object.assign(state, { chat: [], chatKey: "", seen: 0, left: 3, stopped: false }); save(); return true;
+    Object.assign(state, { chat: [], bookings: [], looked: {}, chatKey: "", seen: 0, left: 3, stopped: false }); save(); return true;
   }
   /** New number, same menu. An open menu is left alone. */
   function recount() { for (const x of document.querySelectorAll(".kp-me")) if (x.lastElementChild.hidden) x.outerHTML = meBox(x.firstElementChild.classList.contains("k-circle")); }
   document.addEventListener("kp-chat", recount);
+  document.addEventListener("kp-books", recount);
   function menus(but) {
     for (const box of document.querySelectorAll(".kp-me")) if (box !== but) { box.lastElementChild.hidden = true; box.firstElementChild.setAttribute("aria-expanded", false); }
   }
@@ -199,8 +228,7 @@ window.KP = (() => {
     const s = sheet(`Block ${name}?`, `<div class="k-panel"><ul class="k-facts k-bare"><li>${name} can't message you, and you can't message him.</li><li>You won't see him or his experiences on Home.</li><li>Requests he hasn't said yes to are cancelled. You pay nothing.</li></ul></div>${open ? `<div class="k-panel"><p class="k-b">You still have a booking with ${name}. Blocking doesn't cancel it. You can cancel it in Bookings.</p></div>` : ""}<p class="k-q">We don't send ${name} a notice. In an emergency, call 911 first.</p><div class="kp-gap"></div>`, btn(`Block ${name}`, "secondary k-danger", "data-yes") + btn("Go back", "primary", "data-x"));
     s.querySelector("[data-yes]").onclick = async () => {
       if (!isBlocked(slug)) state.blocked.push(slug);
-      for (const b of state.bookings) if (["waiting", "offered"].includes(b.status)) b.status = "cancelled";
-      save(); if (state.chatKey) await talk.call("block"); location.reload();
+      save(); if (state.chatKey) { await talk.call("block"); await talk.load(); } location.reload();
     };
   }
   function reportOrBlock(slug) {
