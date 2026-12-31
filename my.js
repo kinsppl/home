@@ -49,6 +49,8 @@
   const tag = (s) => `<span class="k-tag ${TAG[s][1] ? "k-" + TAG[s][1] : ""}">${TAG[s][0]}</span>`;
   const booking = (b, extra = "", status = true) => `${status ? `<div class="kp-tag">${tag(b.status)}</div>` : ""}<div class="k-booking">${TILE}<div><b>${esc(b.title ?? X.title)}</b><span class="k-n">with ${HOST} Kim</span></div></div><ul class="k-facts"><li>${ICON.cal}${when(b)}</li><li>${ICON.pin}${esc(b.place ?? X.place)}</li><li>${ICON.people}${b.guests} ${b.guests > 1 ? "guests" : "guest"}</li>${extra}</ul>`;
   const hold = (b) => (b.status === "offered" ? "" : `<li>${ICON.card}${b.total == null ? `${HOST} sends a price with his answer` : `${money(b.total)} on hold`}</li>`);
+  /** What is done and what is left of a profile. Gone when everything is done. Each part is [name, done, page]. */
+  const progress = (title, parts) => { const n = parts.filter((x) => x[1]).length, all = parts.length; return n === all ? "" : panel(`<div class="kp-done"><h3 class="k-k">${title}</h3><small class="k-n">${n} of ${all} done</small></div><div class="kp-track" aria-hidden="true"><i style="width:${(n / all) * 100}%"></i></div><div class="kp-tags">${parts.map(([t, on, to]) => (on ? `<span class="k-tag k-good">${t}<span class="sr-only">, done</span></span>` : `<button type="button" class="k-btn k-secondary k-own k-tap" data-go="${to}"><span class="k-t">${t}</span></button>`)).join("")}</div>`); };
   const REPORT = 'data-href="contact.html?topic=safety"';
   const preview = (t = "Preview: nothing is sent or charged.") => (PREVIEW ? `<p class="k-q k-center kp-preview">${t}</p>` : "");
   const get = (id) => state.bookings.find((b) => b.id === id);
@@ -133,7 +135,7 @@
     },
 
     /* ---- you ---- */
-    profile: () => { const m = state.me; return { bar: "Profile", back: "./", html: `${panel(`<div class="k-center"><span class="k-finder kp-face">${ICON.person}</span><h2>${esc(m.first || "You")} ${esc((m.last || "").slice(0, 1))}${m.last ? "." : ""}</h2>${q(esc(m.city || "Toronto"))}<div class="kp-gap">${btn("Edit profile", "secondary", 'data-go="setup"')}</div></div>`)}${panel(k("About me"), p(esc(m.about) || "Add a few words, so Kinspeople know who is writing."))}${panel(k("Languages"), p(esc((m.langs || []).join(", ")) || "Not added yet"))}${panel(k("Likes doing"), p(esc((m.likes || []).join(", ")) || "Not added yet"))}<div class="kp-gap">${rows(row("Account settings", "", 'data-go="account"'))}</div>${q("Only Kinspeople you write to can see your profile.")}` }; },
+    profile: () => { const m = state.me; return { bar: "Profile", back: "./", html: `${KP.hostProgress?.() || progress("Finish your profile", [["Name and city", Boolean(m.first && m.city), "setup"], ["Languages", Boolean(m.langs?.length), "setup2"], ["Likes", Boolean(m.likes?.length), "setup2"], ["About you", Boolean(m.about), "setup3"]])}${panel(`<div class="k-center"><span class="k-finder kp-face">${ICON.person}</span><h2>${esc(m.first || "You")} ${esc((m.last || "").slice(0, 1))}${m.last ? "." : ""}</h2>${q(esc(m.city || "Toronto"))}<div class="kp-gap">${btn("Edit profile", "secondary", 'data-go="setup"')}</div></div>`)}${panel(k("About me"), p(esc(m.about) || "Add a few words, so Kinspeople know who is writing."))}${panel(k("Languages"), p(esc((m.langs || []).join(", ")) || "Not added yet"))}${panel(k("Likes doing"), p(esc((m.likes || []).join(", ")) || "Not added yet"))}<div class="kp-gap">${rows(row("Account settings", "", 'data-go="account"'))}</div>${q("Only Kinspeople you write to can see your profile.")}` }; },
     saved: () => {
       const read = (key, f) => { try { return JSON.parse(localStorage.getItem(key)) ?? f; } catch { return f; } };
       const lists = read("kp_wishlists_v2", { lists: [] }).lists ?? [], kin = read("kp_saved", []), has = (key) => lists.some((l) => l.items.includes(key));
@@ -303,7 +305,7 @@
     paint(); timer = setInterval(paint, 1000);
   }
   addEventListener("hashchange", () => { closeSheet(); draw(); });
-  KP.ui = { sweep, pickWhen, still, when, newTime, DAY, DAYS, REPORT, V, A, go, draw, draft, keep, view, $, $$, X, at, clock, day, money, panel, h, k, p, q, center, row, rows, choice, choices, picked, area, input, tag, TAG, preview, HEART: HEART.innerHTML };
+  KP.ui = { progress, sweep, pickWhen, still, when, newTime, DAY, DAYS, REPORT, V, A, go, draw, draft, keep, view, $, $$, X, at, clock, day, money, panel, h, k, p, q, center, row, rows, choice, choices, picked, area, input, tag, TAG, preview, HEART: HEART.innerHTML };
   // kinsperson.js adds its views before the first one is drawn
   document.addEventListener("DOMContentLoaded", () => { if (state.me && !state.me.ready && !location.hash) location.hash = "setup"; else draw(); });
 })();
