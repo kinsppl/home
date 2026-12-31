@@ -12,7 +12,7 @@ window.KP = (() => {
 
   /* --------------------------- messages with Jaywhy --------------------------- */
   // The key opens this chat, so it stays in this browser. A chat started on one phone is not on another until there are accounts.
-  const CHAT = "https://data.kinsppl.workers.dev/chat";
+  const CHAT = ["https://kinsppl-server.kinsppl.workers.dev/chat", "https://data.kinsppl.workers.dev/chat"];   // the second is the old name: remove it some days after the rename (Dec 31, 2026)
   const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
   if (!state.chatKey && state.chat.length) state.chat = [];   // from the preview: these were never sent
   state.bookings = state.bookings.filter((b) => b.hv !== undefined);   // the same
@@ -21,8 +21,11 @@ window.KP = (() => {
     near: false,   // a booking is on screen
     unread: () => state.chat.filter((m) => m.by === "host" && m.n > state.seen).length,
     async call(what, more = {}) {
-      const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 12000);
-      try { const r = await fetch(CHAT, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ do: what, key: state.chatKey, ...more }), signal: stop.signal }); return { ok: r.ok, ...(await r.json().catch(() => ({}))) }; } catch { return { ok: false, error: "offline" }; } finally { clearTimeout(timer); }
+      for (let i = 0; i < 2; i++) {
+        const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 12000);
+        try { const r = await fetch(CHAT[0], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ do: what, key: state.chatKey, ...more }), signal: stop.signal }); return { ok: r.ok, ...(await r.json().catch(() => ({}))) }; } catch { CHAT.reverse(); } finally { clearTimeout(timer); }   // no answer: try the other name
+      }
+      return { ok: false, error: "offline" };
     },
     /** Every answer of the server holds all bookings of this chat, as they are now. */
     books(r) {
