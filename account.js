@@ -4,7 +4,7 @@
 window.KP = (() => {
   const PREVIEW = true;
   const KEY = "kp_preview_v1";
-  const EMPTY = { me: null, bookings: [], chat: [], host: null, offers: [], asks: [], blocked: [], chatKey: "", seen: 0, left: 3, stopped: false, busy: [], looked: {} };
+  const EMPTY = { me: null, bookings: [], chat: [], host: null, offers: [], asks: [], blocked: [], chatKey: "", seen: 0, left: 3, stopped: false, busy: [], looked: {}, pay: "" };
   const load = () => { try { return { ...structuredClone(EMPTY), ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return structuredClone(EMPTY); } };
   const state = load();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch { return false; /* kept for this visit only */ } };
@@ -26,7 +26,7 @@ window.KP = (() => {
     },
     /** Every answer of the server holds all bookings of this chat, as they are now. */
     books(r) {
-      if (r.busy) state.busy = r.busy;
+      if (r.busy) state.busy = r.busy; if (r.pay !== undefined) state.pay = r.pay;
       if (!r.bookings || JSON.stringify(r.bookings) === JSON.stringify(state.bookings)) return save();
       state.bookings = r.bookings; save(); document.dispatchEvent(new Event("kp-books"));
     },
@@ -39,19 +39,23 @@ window.KP = (() => {
     },
     async load() { const key = state.chatKey; if (!key || !state.me) return; const r = await talk.call("read", { after: state.chat.at(-1)?.n ?? 0 }); if (r.ok && key === state.chatKey) talk.take(r); },
     /** The times that are gone. Works without an account too. */
-    async free() { const r = await talk.call("busy", { key: state.chatKey || hex(32) }); if (r.ok && JSON.stringify(r.busy) !== JSON.stringify(state.busy)) { state.busy = r.busy; save(); return true; } return false; },
+    async free() { const r = await talk.call("busy", { key: state.chatKey || hex(32) }); if (r.ok && JSON.stringify([r.busy, r.pay]) !== JSON.stringify([state.busy, state.pay])) { state.busy = r.busy; state.pay = r.pay ?? ""; save(); return true; } return false; },
     key() { if (!state.chatKey) { state.chatKey = hex(32); save(); } },
     name: () => `${state.me.first} ${(state.me.last || "").slice(0, 1)}${state.me.last ? "." : ""}`.trim(),
-    /** Asks for a booking. Returns { id } or { error }. */
+    /** Asks for a booking. Returns { id }, with { url } when the card comes first, or { error }. */
     async book(booking) {
       talk.key(); const same = JSON.stringify(booking);
       if (talk.asked?.same !== same) talk.asked = { same, cid: hex(16) };   // trying again never asks twice
       const r = await talk.call("book", { booking: { ...booking, about: state.me.about || "", langs: state.me.langs || [] }, cid: talk.asked.cid, name: talk.name() });
       if (r.bookings) talk.take(r); if (!r.ok) return { error: r.error || "offline" };
-      delete talk.asked; return { id: r.id };
+      if (!r.url) delete talk.asked; return { id: r.id, url: r.url };
     },
     /** Does something with a booking. Returns "" or why not. */
     async act(id, act, more) { const r = await talk.call("act", { id, act, more }); if (r.bookings) talk.take(r); return r.ok ? "" : r.error || "offline"; },
+    /** Opens the payment page for a price he sent. Returns { url } or { error }. */
+    async pay(id) { const r = await talk.call("act", { id, act: "pay" }); if (r.bookings) talk.take(r); return r.ok ? { url: r.url } : { error: r.error || "offline" }; },
+    /** Back from the payment page: how is the booking now? */
+    async check(id) { const r = await talk.call("act", { id, act: "check" }); if (r.bookings) talk.take(r); return r.ok ? r.now : r.error || "offline"; },
     /** Returns "" when it arrived, or why not. */
     async send(text) {
       talk.key();
