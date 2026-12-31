@@ -83,3 +83,10 @@ html { scroll-behavior: smooth; } #activities { scroll-margin-top: 72px; }
 .kp-plan { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; } .kp-plan b { display: block; font: var(--k-p-name); letter-spacing: -.02em; }
 .kp-blocked { margin-bottom: 16px; }
 .k-bar:has([data-me][aria-expanded="true"]) { z-index: 40; } /* the open menu sits over the buttons at the bottom */
+
+/* Finish your profile */
+.kp-done { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .kp-done .k-k { margin: 0; } .kp-done small { flex: none; }
+.kp-track { height: 8px; margin: 12px 0; border-radius: 4px; background: var(--k-fill); overflow: hidden; } .kp-track i { display: block; height: 100%; border-radius: 4px; background: var(--k-navy); } .kp-done ~ .kp-tags { align-items: center; }
+
+/* Chat */
+.k-talk a { text-decoration: underline; text-underline-offset: 2px; } .k-msg { white-space: pre-wrap; overflow-wrap: anywhere; }

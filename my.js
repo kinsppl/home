@@ -1,7 +1,7 @@
 /* Everything after "Choose a time": setup, booking, messages, meeting, feedback and account. One page, one view per #name.
    PREVIEW (see account.js): bookings and messages stay in this browser. Nothing is sent and no card is charged. */
 (() => {
-  const { PREVIEW, state, save, reset, esc, contact, ICON, btn, sheet, closeSheet, signUp, meBox, signOut, PEOPLE, isBlocked, unblock } = KP;
+  const { PREVIEW, state, save, reset, esc, contact, ICON, btn, sheet, closeSheet, signUp, meBox, signOut, PEOPLE, isBlocked, unblock, talk, forget, recount } = KP;
   const view = document.getElementById("view");
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -49,6 +49,8 @@
   const tag = (s) => `<span class="k-tag ${TAG[s][1] ? "k-" + TAG[s][1] : ""}">${TAG[s][0]}</span>`;
   const booking = (b, extra = "", status = true) => `${status ? `<div class="kp-tag">${tag(b.status)}</div>` : ""}<div class="k-booking">${TILE}<div><b>${esc(b.title ?? X.title)}</b><span class="k-n">with ${HOST} Kim</span></div></div><ul class="k-facts"><li>${ICON.cal}${when(b)}</li><li>${ICON.pin}${esc(b.place ?? X.place)}</li><li>${ICON.people}${b.guests} ${b.guests > 1 ? "guests" : "guest"}</li>${extra}</ul>`;
   const hold = (b) => (b.status === "offered" ? "" : `<li>${ICON.card}${b.total == null ? `${HOST} sends a price with his answer` : `${money(b.total)} on hold`}</li>`);
+  /** What is done and what is left of a profile. Gone when everything is done. Each part is [name, done, page]. */
+  const progress = (title, parts) => { const n = parts.filter((x) => x[1]).length, all = parts.length; return n === all ? "" : panel(`<div class="kp-done"><h3 class="k-k">${title}</h3><small class="k-n">${n} of ${all} done</small></div><div class="kp-track" aria-hidden="true"><i style="width:${(n / all) * 100}%"></i></div><div class="kp-tags">${parts.map(([t, on, to]) => (on ? `<span class="k-tag k-good">${t}<span class="sr-only">, done</span></span>` : `<button type="button" class="k-btn k-secondary k-own k-tap" data-go="${to}"><span class="k-t">${t}</span></button>`)).join("")}</div>`); };
   const REPORT = 'data-href="contact.html?topic=safety"';
   const preview = (t = "Preview: nothing is sent or charged.") => (PREVIEW ? `<p class="k-q k-center kp-preview">${t}</p>` : "");
   const get = (id) => state.bookings.find((b) => b.id === id);
@@ -74,6 +76,11 @@
   const still = () => { const yes = W.times(W.o.day).includes(W.o.time); if (!yes) again(); return yes; };
 
   /* ----------------------------------- views ----------------------------------- */
+  /** The chat itself, and why you can or can't write now. */
+  const mayWrite = () => !state.stopped && state.left !== 0;
+  const chatNote = () => (state.stopped ? "This chat is closed." : state.left === null ? "" : state.left > 0 ? `You can send ${state.left} ${state.left > 1 ? "messages" : "message"} before ${HOST} replies.` : `You sent 3 messages. You can write again when ${HOST} replies.`);
+  const bubbles = () => `<div class="k-talk kp-gap"><p>Keep chats here and meet only in public places. Phone numbers, emails and links are blocked. ${HOST} reads and answers in Telegram. <a href="privacy.html#messages">Privacy Policy</a></p>${state.chat.map((m) => `<div class="k-msg${m.by === "guest" ? " k-me" : ""}"><span class="sr-only">${m.by === "guest" ? "You" : HOST}: </span>${esc(m.text)}</div>`).join("")}<p role="status">${chatNote()}</p></div>`;
+  const chatBox = () => { const i = $("[name=msg]", view), on = mayWrite(); if (!i) return; i.disabled = !on; $('[data-do="say"]', view).disabled = !on; i.placeholder = on ? "Message" : state.stopped ? "Closed" : `Waiting for ${HOST}`; };
   const V = {
     /* ---- setup ---- */
     setup: () => ({ bar: state.me.ready ? "Edit profile" : "Welcome", back: state.me.ready ? "#profile" : "./", html: `${steps(1)}${panel(`<div class="k-two">${input("First name", "first", state.me.first, 'autocomplete="given-name"')}${input("Last name", "last", state.me.last, 'autocomplete="family-name"')}</div>${state.me.ready ? "" : input("Date of birth", "dob", "", `type="date" max="${new Date().toLocaleDateString("en-CA")}" autocomplete="bday"`)}${input("City", "city", state.me.city ?? "Toronto", 'autocomplete="address-level2"')}<p class="k-field-error" role="alert" hidden></p>`, q(`Others see your first name, the first letter of your last name, and your city.${state.me.ready ? "" : " Your date of birth stays private."}`))}`, dock: btn("Next", "primary", 'data-do="setup1"') }),
@@ -126,14 +133,11 @@
     end: (id) => { const b = is(id, "feedback"); return b && { bar: "Feedback", back: "#bookings", html: `${center(`How was your time with ${HOST}?`)}${panel(`<div class="k-hearts" role="group" aria-label="Rating">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-heart-n="${n}" aria-label="${n} of 5" aria-pressed="false">${HEART.innerHTML}</button>`).join("")}</div>`)}${panel(k("What was good?"), choices("good", ["Friendly", "Easy to talk to", "On time", "I felt safe", "Matched the description", "Great place"], [], 6))}${panel(area("Add a few words (optional)", "words", "", `${HOST} and others can read this. No phone numbers, emails or links.`), '<p class="k-field-error" role="alert" hidden></p>')}<div class="kp-gap">${rows(row("Something felt wrong", "", REPORT, "k-danger"))}</div>${q(`The payment goes through after you both leave feedback.`)}`, dock: btn("Send feedback", "primary", `data-do="feedback" data-id="${id}" disabled`) }; },
 
     /* ---- messages ---- */
-    messages: () => ({ bar: "Messages", back: "./", html: state.chat.length ? rows(`<button type="button" class="k-row kp-who k-tap" data-go="chat"><span class="k-booking">${TILE}<span><b>${HOST} Kim</b><span class="k-n">${esc(state.chat.at(-1).text).slice(0, 60)}</span></span></span>${ICON.next}</button>`) : panel(center("No messages yet", "Write to a Kinsperson from their profile.")), dock: state.chat.length ? "" : btn("Find a Kinsperson", "primary", 'data-href="./?tab=people"') }),
-    chat: () => {
-      const open = state.bookings.some((b) => ["confirmed", "live", "feedback", "done"].includes(b.status)), left = open ? 99 : 3 - state.chat.length;
-      return { bar: `${HOST} Kim`, back: "#messages", html: `<a class="k-row kp-who k-tap" href="jaywhy-kim.html"><span class="k-booking">${TILE}<span><b>${HOST} Kim</b><span class="k-n">See his profile</span></span></span>${ICON.next}</a><div class="k-talk kp-gap"><p>Keep chats here and meet only in public places. Phone numbers, emails and links are blocked.</p>${state.chat.map((m) => `<div class="k-msg k-me">${esc(m.text)}</div>`).join("")}<p role="status">${open ? "" : left > 0 ? `You can send ${left} ${left > 1 ? "messages" : "message"} before ${HOST} replies.` : `You sent 3 messages. You can write again when ${HOST} replies.`}</p></div>${preview("Preview: messages stay on this phone.")}`, dock: `<input class="k-write" name="msg" maxlength="500" placeholder="${left > 0 ? "Message" : `Waiting for ${HOST}`}" aria-label="Message" ${left > 0 ? "" : "disabled"}><button type="button" class="k-btn k-primary k-round k-tap kp-send" data-do="say" aria-label="Send" ${left > 0 ? "" : "disabled"}>${ICON.send}</button>` };
-    },
+    messages: () => ({ bar: "Messages", back: "./", html: state.chat.length ? rows(`<button type="button" class="k-row kp-who k-tap" data-go="chat"><span class="k-booking">${TILE}<span><b>${HOST} Kim</b><span class="k-n">${talk.unread() ? "New: " : ""}${esc(state.chat.at(-1).text.slice(0, 60))}</span></span></span>${ICON.next}</button>`) : panel(center("No messages yet", "Write to a Kinsperson from their profile.")), dock: state.chat.length ? "" : btn("Find a Kinsperson", "primary", 'data-href="./?tab=people"') }),
+    chat: () => ({ bar: `${HOST} Kim`, back: "#messages", html: `<a class="k-row kp-who k-tap" href="jaywhy-kim.html"><span class="k-booking">${TILE}<span><b>${HOST} Kim</b><span class="k-n">See his profile</span></span></span>${ICON.next}</a>${bubbles()}`, dock: `<input class="k-write" name="msg" maxlength="500" autocomplete="off" aria-label="Message"><button type="button" class="k-btn k-primary k-round k-tap kp-send" data-do="say" aria-label="Send">${ICON.send}</button>` }),
 
     /* ---- you ---- */
-    profile: () => { const m = state.me; return { bar: "Profile", back: "./", html: `${panel(`<div class="k-center"><span class="k-finder kp-face">${ICON.person}</span><h2>${esc(m.first || "You")} ${esc((m.last || "").slice(0, 1))}${m.last ? "." : ""}</h2>${q(esc(m.city || "Toronto"))}<div class="kp-gap">${btn("Edit profile", "secondary", 'data-go="setup"')}</div></div>`)}${panel(k("About me"), p(esc(m.about) || "Add a few words, so Kinspeople know who is writing."))}${panel(k("Languages"), p(esc((m.langs || []).join(", ")) || "Not added yet"))}${panel(k("Likes doing"), p(esc((m.likes || []).join(", ")) || "Not added yet"))}<div class="kp-gap">${rows(row("Account settings", "", 'data-go="account"'))}</div>${q("Only Kinspeople you write to can see your profile.")}` }; },
+    profile: () => { const m = state.me; return { bar: "Profile", back: "./", html: `${KP.hostProgress?.() || progress("Finish your profile", [["Name and city", Boolean(m.first && m.city), "setup"], ["Languages", Boolean(m.langs?.length), "setup2"], ["Likes", Boolean(m.likes?.length), "setup2"], ["About you", Boolean(m.about), "setup3"]])}${panel(`<div class="k-center"><span class="k-finder kp-face">${ICON.person}</span><h2>${esc(m.first || "You")} ${esc((m.last || "").slice(0, 1))}${m.last ? "." : ""}</h2>${q(esc(m.city || "Toronto"))}<div class="kp-gap">${btn("Edit profile", "secondary", 'data-go="setup"')}</div></div>`)}${panel(k("About me"), p(esc(m.about) || "Add a few words, so Kinspeople know who is writing."))}${panel(k("Languages"), p(esc((m.langs || []).join(", ")) || "Not added yet"))}${panel(k("Likes doing"), p(esc((m.likes || []).join(", ")) || "Not added yet"))}<div class="kp-gap">${rows(row("Account settings", "", 'data-go="account"'))}</div>${q("Only Kinspeople you write to can see your profile.")}` }; },
     saved: () => {
       const read = (key, f) => { try { return JSON.parse(localStorage.getItem(key)) ?? f; } catch { return f; } };
       const lists = read("kp_wishlists_v2", { lists: [] }).lists ?? [], kin = read("kp_saved", []), has = (key) => lists.some((l) => l.items.includes(key));
@@ -142,7 +146,7 @@
       return { bar: "Saved", back: "./", html: all.length ? rows(...all) : panel(center("Nothing saved yet", "Tap a heart to keep something here.")), dock: all.length ? "" : btn("Find something to do", "primary", 'data-href="./"') };
     },
     blocked: () => ({ bar: "Blocked people", back: "#account", html: state.blocked.length ? `${rows(...state.blocked.map((x) => row(PEOPLE[x], "Unblock", `data-do="unblock" data-who="${x}"`)))}${q("They can't message you, and you don't see them on Home.")}` : panel(center("Nobody is blocked", "To block someone, open their page and tap Report or block.")) }),
-    account: () => ({ bar: "Account settings", back: "#profile", html: `${h("Safety and help")}${rows(row("Help and safety", "", 'data-href="safety.html"'), row("Contact us", "", 'data-href="contact.html"'), row("Terms", "", 'data-href="terms.html"'), row("Privacy Policy", "", 'data-href="privacy.html"'))}${h("Your account")}${rows(row("Blocked people", state.blocked.length ? String(state.blocked.length) : "None", 'data-go="blocked"'), row("Sign out", "", 'data-do="out"'), row("Delete account", "", 'data-do="delete"', "k-danger"))}${preview("Preview: your details stay on this phone.")}` }),
+    account: () => ({ bar: "Account settings", back: "#profile", html: `${h("Safety and help")}${rows(row("Help and safety", "", 'data-href="safety.html"'), row("Contact us", "", 'data-href="contact.html"'), row("Terms", "", 'data-href="terms.html"'), row("Privacy Policy", "", 'data-href="privacy.html"'))}${h("Your account")}${rows(row("Blocked people", state.blocked.length ? String(state.blocked.length) : "None", 'data-go="blocked"'), row("Sign out", "", 'data-do="out"'), row("Delete account", "", 'data-do="delete"', "k-danger"))}${preview("Preview: your profile and bookings stay on this phone.")}` }),
   };
   const steps = (n) => `<div class="k-steps" role="img" aria-label="Step ${n} of 3">${[1, 2, 3].map((i) => `<i class="${i <= n ? "k-on" : ""}"></i>`).join("")}</div>`;
   const ends = () => (draft.time ? `Ends at ${clock(new Date(at(draft.day, draft.time).getTime() + X.minutes * 6e4))}.` : "Pick a start time.");
@@ -165,9 +169,17 @@
     scrollTo({ top: 0, behavior: "instant" });
     $$("[data-many]", view).forEach(full);
     if (name === "live") tick();
+    talk.open = name === "chat" && Boolean(state.me?.ready) && !isBlocked(HOST_ID);
+    if (talk.open) { chatBox(); seen(); talk.load(); }
     window.kinsSlide?.();
     KP.drawn?.(name, id);
   }
+  const seen = () => { const n = state.chat.at(-1)?.n ?? 0; if (n > state.seen) { state.seen = n; save(); recount(); } };
+  const toEnd = () => scrollTo({ top: document.body.scrollHeight, behavior: "instant" });
+  // A message came or went: only the chat is drawn again, so what you are typing stays.
+  document.addEventListener("kp-chat", () => {
+    if (talk.open) { $(".k-talk", view).outerHTML = bubbles(); chatBox(); if (!document.hidden) seen(); toEnd(); } else if (location.hash === "#messages") draw();
+  });
   const frame = (v) => `<div class="k-bar"><a class="k-circle k-gl1 k-tap" href="${v.back}" aria-label="Back">${ICON.back}</a><h1>${v.bar}</h1>${state.me?.ready ? meBox(true) : "<span></span>"}</div><div class="k-page">${v.html}</div>${v.dock ? `<div class="k-dock">${v.dock}</div>` : ""}`;
 
   /* ---------------------------------- actions ---------------------------------- */
@@ -237,10 +249,17 @@
     },
     over: (id) => { get(id).status = "feedback"; save(); location.replace("#end/" + id); },
     feedback: ({ id }) => { if (contact($("[name=words]", view).value)) return err("Please take out phone numbers, emails and links."); const b = get(id); Object.assign(b, { status: "done", rating: $$(".k-hearts .k-on", view).length, good: picked("good") }); save(); V.tab = "Past"; go("bookings"); },
-    say: () => {
-      const i = $("[name=msg]", view), text = i.value.trim(); if (!text) return;
-      if (contact(text)) { const s = $(".k-talk [role=status]", view); s.textContent = "Phone numbers, emails and links are blocked. Please take them out."; s.classList.add("kp-bad"); return i.focus(); }
-      state.chat.push({ text, at: Date.now() }); save(); draw(); scrollTo({ top: document.body.scrollHeight, behavior: "instant" });
+    say: async () => {
+      const i = $("[name=msg]", view), text = i.value.trim(), b = $('[data-do="say"]', view); if (!text || b.disabled) return;
+      const tell = (t) => { const s = $(".k-talk [role=status]", view); if (s) { s.textContent = t; s.classList.add("kp-bad"); } };
+      const NO = { contact: "Phone numbers, emails and links are blocked. Please take them out.", slow: "That's a lot of messages. Please try again in an hour.", wait: `You can write again when ${HOST} replies.`, stopped: "This chat is closed." };
+      if (contact(text)) { tell(NO.contact); return i.focus(); }
+      b.disabled = true;
+      const why = await talk.send(text);
+      if (!i.isConnected) return;   // another page was opened meanwhile
+      if (!why) i.value = "";
+      chatBox(); if (why) tell(NO[why] ?? "Not sent. Please check your connection and try again.");
+      if (!i.disabled) i.focus();
     },
     out: signOut,
     unblock: ({ who }) => unblock(who),
@@ -259,8 +278,8 @@
     },
     delete: () => {
       if (state.bookings.some((b) => [...OPEN_PLAN, "feedback"].includes(b.status)) || state.asks.some((a) => ["confirmed", "live", "feedback"].includes(a.status))) return void sheet("Finish your plans first", `${panel(p("You have a plan that is still open. Cancel it or finish it, then you can delete your account."))}<div class="kp-gap"></div>`, btn("OK", "primary", "data-x"));
-      const s = sheet("Delete your account?", `${panel(`<ul class="k-facts k-bare"><li>Your profile is hidden right away.</li><li>Your information is deleted within 90 days.</li><li>We keep only what the law asks for.</li></ul>`)}<label class="k-lab kp-gap">Type DELETE to confirm<input name="word" autocomplete="off" autocapitalize="characters"></label>`, btn("Delete", "secondary k-danger", "data-yes disabled") + btn("Keep my account", "primary", "data-x"));
-      const y = $("[data-yes]", s); $("[name=word]", s).oninput = (e) => (y.disabled = e.target.value.trim().toUpperCase() !== "DELETE"); y.onclick = () => { reset(); try { sessionStorage.removeItem("kp_draft"); } catch { /* nothing kept */ } location.href = "./"; };
+      const s = sheet("Delete your account?", `${panel(`<ul class="k-facts k-bare"><li>Your profile is hidden right away.</li><li>Your information is deleted within 90 days.</li><li>We keep only what the law asks for.</li></ul>`)}<label class="k-lab kp-gap">Type DELETE to confirm<input name="word" autocomplete="off" autocapitalize="characters"></label><p class="k-field-error" role="alert" hidden>Not deleted. Please check your connection and try again.</p>`, btn("Delete", "secondary k-danger", "data-yes disabled") + btn("Keep my account", "primary", "data-x"));
+      const y = $("[data-yes]", s); $("[name=word]", s).oninput = (e) => (y.disabled = e.target.value.trim().toUpperCase() !== "DELETE"); y.onclick = async () => { if (!(await forget())) return void ($(".k-field-error", s).hidden = false); reset(); try { sessionStorage.removeItem("kp_draft"); } catch { /* nothing kept */ } location.href = "./"; };
     },
   };
 
@@ -303,7 +322,7 @@
     paint(); timer = setInterval(paint, 1000);
   }
   addEventListener("hashchange", () => { closeSheet(); draw(); });
-  KP.ui = { sweep, pickWhen, still, when, newTime, DAY, DAYS, REPORT, V, A, go, draw, draft, keep, view, $, $$, X, at, clock, day, money, panel, h, k, p, q, center, row, rows, choice, choices, picked, area, input, tag, TAG, preview, HEART: HEART.innerHTML };
+  KP.ui = { progress, sweep, pickWhen, still, when, newTime, DAY, DAYS, REPORT, V, A, go, draw, draft, keep, view, $, $$, X, at, clock, day, money, panel, h, k, p, q, center, row, rows, choice, choices, picked, area, input, tag, TAG, preview, HEART: HEART.innerHTML };
   // kinsperson.js adds its views before the first one is drawn
   document.addEventListener("DOMContentLoaded", () => { if (state.me && !state.me.ready && !location.hash) location.hash = "setup"; else draw(); });
 })();
