@@ -1,21 +1,23 @@
 /* Accounts, on every page: the sign up sheet, the profile button with its menu, and what this browser remembers.
-   Messages, bookings and Kinsperson applications are real: they go to Jaywhy's Telegram and his answers come back (src/chat.js in kinsppl/data).
-   PREVIEW: the rest has no server yet. No account is made, no email is sent and no password is kept. Set PREVIEW to false when the back end is connected. */
+   Accounts, messages, bookings and Kinsperson applications are real: the server (src/chat.js and src/accounts.js in kinsppl/data) keeps them, and Jaywhy answers in Telegram.
+   Sign in is with Google only. The server finishes it, so no Google token is kept here: only the key of this browser.
+   PREVIEW: the tools of a Kinsperson have no server yet. Set PREVIEW to false when they do. */
 window.KP = (() => {
   const PREVIEW = true;
   const KEY = "kp_preview_v1";
-  const EMPTY = { me: null, bookings: [], chat: [], host: null, offers: [], asks: [], blocked: [], chatKey: "", seen: 0, left: 3, stopped: false, busy: [], looked: {}, pay: "" };
+  const EMPTY = { me: null, bookings: [], chat: [], host: null, offers: [], asks: [], blocked: [], chatKey: "", seen: 0, left: 3, stopped: false, busy: [], looked: {}, pay: "", account: false, dirty: false, was: null };
   const load = () => { try { return { ...structuredClone(EMPTY), ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return structuredClone(EMPTY); } };
   const state = load();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch { return false; /* kept for this visit only */ } };
   const reset = () => { try { for (const key of [KEY, "kp_saved", "kp_wishlists_v2"]) localStorage.removeItem(key); } catch { /* nothing kept */ } Object.assign(state, structuredClone(EMPTY)); };
 
   /* --------------------------- messages with Jaywhy --------------------------- */
-  // The key opens this chat, so it stays in this browser. A chat started on one phone is not on another until there are accounts.
+  // The key opens the chat and the account on this browser, so it never leaves it. Signing out makes it worthless.
   const CHAT = ["https://jaywhynot-server.kinsppl.workers.dev/chat", "https://data.kinsppl.workers.dev/chat"];   // the second is the old name: remove it some days after the rename (Dec 31, 2026)
   const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
   if (!state.chatKey && state.chat.length) state.chat = [];   // from the preview: these were never sent
   state.bookings = state.bookings.filter((b) => b.hv !== undefined);   // the same
+  if (state.me && !state.account) { state.was = state.me; state.me = null; save(); }   // from before there were accounts: what they wrote and booked moves in when they sign in
   /* Is this a person? Cloudflare's quiet check, loaded only when something is sent. It shows a box only if it wants a tap.
      Returns a pass that works once, or "" when the check can't run. The server decides what to do with that (src/person.js in kinsppl/data). */
   const pass = () => new Promise((done) => {
@@ -26,6 +28,7 @@ window.KP = (() => {
     if (window.turnstile) return show();
     const s = document.createElement("script"); s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; s.onload = show; s.onerror = () => { s.remove(); end(); }; document.head.append(s);
   });
+  const PEOPLE = { "jaywhy-kim": "Jaywhy" };   // everyone who can be blocked, by page name
   const talk = {
     open: false,   // the chat is on screen
     near: false,   // a booking is on screen
@@ -33,7 +36,7 @@ window.KP = (() => {
     async call(what, more = {}) {
       for (let i = 0; i < 2; i++) {
         const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 12000);
-        try { const r = await fetch(CHAT[0], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ do: what, key: state.chatKey, ...more }), signal: stop.signal }); return { ok: r.ok, ...(await r.json().catch(() => ({}))) }; } catch { CHAT.reverse(); } finally { clearTimeout(timer); }   // no answer: try the other name
+        try { const r = await fetch(CHAT[0], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ do: what, key: state.chatKey, ...more }), signal: stop.signal, keepalive: what === "profile" }); return { ok: r.ok, ...(await r.json().catch(() => ({}))) }; } catch { CHAT.reverse(); } finally { clearTimeout(timer); }   // no answer: try the other name
       }
       return { ok: false, error: "offline" };
     },
@@ -44,13 +47,16 @@ window.KP = (() => {
       state.bookings = r.bookings; save(); document.dispatchEvent(new Event("kp-books"));
     },
     take(r) {
+      if (state.account && r.account === false) { wipe(); return void (location.href = "./"); }   // deleted on another phone
       talk.books(r);
       const have = new Set(state.chat.map((m) => m.n)), fresh = r.messages.filter((m) => !have.has(m.n)), changed = fresh.length || r.left !== state.left || r.stopped !== state.stopped;
       if (!changed) return;
       state.chat = [...state.chat, ...fresh].sort((a, b) => a.n - b.n); state.left = r.left; state.stopped = r.stopped; save();
       document.dispatchEvent(new Event("kp-chat"));
     },
-    async load() { const key = state.chatKey; if (!key || !state.me) return; const r = await talk.call("read", { after: state.chat.at(-1)?.n ?? 0 }); if (r.ok && key === state.chatKey) talk.take(r); },
+    async load() { const key = state.chatKey; if (!key || !state.me) return; if (state.dirty) talk.profile(); const r = await talk.call("read", { after: state.chat.at(-1)?.n ?? 0 }); if (r.ok && key === state.chatKey) talk.take(r); },
+    /** Saves the profile in the account. What doesn't arrive is sent again on the next page. */
+    async profile() { state.dirty = true; save(); const me = JSON.stringify(state.me), r = await talk.call("profile", { more: { me: state.me } }); if ((r.ok && me === JSON.stringify(state.me)) || ["bad", "contact", "signin"].includes(r.error)) { state.dirty = false; save(); } },
     /** The times that are gone. Works without an account too. */
     async free() { const r = await talk.call("busy", { key: state.chatKey || hex(32) }); if (r.ok && JSON.stringify([r.busy, r.pay]) !== JSON.stringify([state.busy, state.pay])) { state.busy = r.busy; state.pay = r.pay ?? ""; save(); return true; } return false; },
     key() { if (!state.chatKey) { state.chatKey = hex(32); save(); } },
@@ -124,48 +130,48 @@ window.KP = (() => {
 
   /* --------------------------------- sign up ---------------------------------- */
   const LOGO = '<img class="k-logo" src="assets/icons/kinsppl-wordmark-pill.png" alt="Kinsppl">';
-  const note = PREVIEW ? '<p class="k-note kp-preview">Preview: no account is made, and your password is not kept.</p>' : "";
-  const field = (icon, attrs) => `<label class="k-field">${ICON[icon]}<input ${attrs}></label><span class="k-field-error" role="alert" hidden></span>`;
-  function wrong(input, text) {
-    const out = input.closest(".k-field").nextElementSibling;
-    input.setAttribute("aria-invalid", Boolean(text)); out.textContent = text; out.hidden = !text;
-    if (text) input.focus();
-    return Boolean(text);
+  const AUTH = "https://ihjjqusduetdpordcwpb.supabase.co/auth/v1/authorize";
+  const b64 = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+  /** Goes to Google. It comes back to my.html with a code that only works together with the word kept here. */
+  async function google() {
+    const verifier = b64(crypto.getRandomValues(new Uint8Array(48))), challenge = b64(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
+    localStorage.setItem("kp_sign", JSON.stringify({ verifier, at: Date.now(), back: location.href }));
+    location.href = `${AUTH}?${new URLSearchParams({ provider: "google", redirect_to: new URL("my.html", location.href).href.split(/[?#]/)[0], code_challenge: challenge, code_challenge_method: "s256", prompt: "select_account" })}`;
   }
-  /** Sign up or sign in, over the page you are on. `then` runs after it, so you land exactly where you were. */
-  function signUp(then = () => location.reload()) {
+  const TROUBLE = { off: "Sign-in isn't open yet. Please try again later.", slow: "Too many tries. Please try again in an hour.", offline: "Please check your connection and try again.", code: "Google didn't finish the sign-in. Please try again.", no: "You didn't finish with Google. You can try again." };
+  /** Sign up or sign in, over the page you are on. You come back to where you were. `then` runs when you are signed in already. */
+  function signUp(then = () => location.reload(), trouble = "") {
+    if (state.me) return then();
     const s = sheet("Sign up or sign in", `${LOGO}<h2>Sign up or sign in</h2><p>Browsing is open to everyone. Sign up to message and book.</p>
-      <button type="button" class="k-btn k-google k-tap" data-google>${GOOGLE}<span class="k-t">Continue with Google</span></button><div class="k-or">or</div>
-      <form novalidate>${field("mail", 'type="email" name="email" autocomplete="email" placeholder="you@email.com" aria-label="Email"')}${field("lock", 'type="password" name="password" autocomplete="off" placeholder="Password (8 or more characters)" aria-label="Password"')}
-      <button type="button" class="kp-link" data-forgot>Forgot password?</button>
-      <button class="k-btn k-primary k-wide k-tap"><span class="k-t">Continue with email</span></button></form>
-      <p class="k-note">New here? The same button makes your account.</p>${note}
+      <button type="button" class="k-btn k-google k-tap" data-google>${GOOGLE}<span class="k-t">Continue with Google</span></button><p class="k-field-error" role="alert"${trouble ? "" : " hidden"}>${TROUBLE[trouble] ?? (trouble && TROUBLE.code)}</p>
+      <p class="k-note">New here? The same button makes your account.</p>
       <p class="k-note">By continuing you agree to the <a href="community-guidelines.html">Community Guidelines</a>, <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>. Kinsppl is strictly platonic and for people 18 and over.</p>`, "", true);
-    const enter = () => { closeSheet(); if (state.me) return then(); state.me = { ready: false }; save(); if (location.pathname.endsWith("my.html")) { then(); } else { sessionStorage.setItem("kp_back", location.href); location.href = "my.html#setup"; } };
-    s.querySelector("[data-google]").onclick = enter;
-    s.querySelector("[data-forgot]").onclick = () => forgot(then, s.querySelector("[name=email]").value);
-    s.querySelector("form").onsubmit = (e) => {
-      e.preventDefault();
-      const { email, password } = e.target.elements;
-      const badMail = wrong(email, /^\S+@\S+\.\S+$/.test(email.value.trim()) ? "" : "Please check your email address.");
-      if (badMail) return;
-      if (wrong(password, password.value.length >= 8 ? "" : "Use 8 or more characters.")) return;
-      password.value = "";
-      enter();
-    };
+    const b = s.querySelector("[data-google]");
+    b.onclick = () => { b.disabled = true; google().catch(() => { b.disabled = false; const e = s.querySelector("[role=alert]"); e.textContent = "Your browser blocks sign-in here. Please open kinsppl.com in Safari or Chrome."; e.hidden = false; }); };
   }
-  function forgot(then, email) {
-    const s = sheet("Forgot password", `${LOGO}<h2>Forgot password?</h2><p>We'll email you a link to make a new one.</p><form novalidate>${field("mail", 'type="email" name="email" autocomplete="email" placeholder="you@email.com" aria-label="Email"')}<button class="k-btn k-primary k-wide k-tap"><span class="k-t">Send the link</span></button></form>${PREVIEW ? '<p class="k-note kp-preview">Preview: no email is sent.</p>' : ""}<button type="button" class="kp-link" data-back>Back to sign in</button>`, "", true);
-    s.querySelector("[name=email]").value = email;
-    s.querySelector("[data-back]").onclick = () => signUp(then);
-    s.querySelector("form").onsubmit = (e) => {
-      e.preventDefault();
-      const input = e.target.elements.email, to = input.value.trim();
-      if (wrong(input, /^\S+@\S+\.\S+$/.test(to) ? "" : "Please check your email address.")) return;
-      const d = sheet("Check your email", `${LOGO}<h2>Check your email</h2><p>If ${esc(to)} has an account, the link is on its way. Look in spam too.</p>${PREVIEW ? '<p class="k-note kp-preview">Preview: no email was sent.</p>' : ""}<div class="kp-gap">${btn("Back to sign in", "primary k-wide", "data-back")}</div>`, "", true);
-      d.querySelector("[data-back]").onclick = () => signUp(then);
-    };
-  }
+  addEventListener("pageshow", (e) => { if (e.persisted) for (const b of document.querySelectorAll("[data-google]")) b.disabled = false; });   // back from Google with the Back button
+
+  /** Back from Google. Resolves to { back } when signed in, or { trouble }. Null on every other visit. */
+  const arrival = (() => {
+    if (!location.pathname.endsWith("my.html")) return null;
+    const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1)), code = q.get("code"), failed = q.get("error") || h.get("error");
+    if (!code && !failed) return null;
+    let kept = null; try { kept = JSON.parse(localStorage.getItem("kp_sign")); localStorage.removeItem("kp_sign"); } catch { /* not started here */ }
+    history.replaceState(null, "", location.pathname);   // the code never stays in the address
+    const back = kept?.back?.startsWith(location.origin + "/") ? kept.back : "./";
+    if (state.me) return Promise.resolve({ back });
+    if (!code || !kept?.verifier || Date.now() - kept.at > 36e5) return Promise.resolve({ trouble: failed === "access_denied" ? "no" : "code" });
+    return (async () => {
+      talk.key(); const old = state.chat.length || state.bookings.length, r = await talk.call("enter", { more: { code, verifier: kept.verifier } });
+      if (!r.ok) return { trouble: r.error || "offline" };
+      const w = state.was ?? {}, ready = Boolean(w.ready && w.first && w.last && w.city);
+      Object.assign(state, { account: true, was: null, chat: [], bookings: [], blocked: r.blocked ? Object.keys(PEOPLE) : [], me: r.me ? { ...r.me, ready: true } : { ...w, first: w.first || r.name?.first || "", last: w.last || r.name?.last || "", ready } });
+      if (r.host && !["pending", "approved"].includes(state.host?.status)) state.host = { ...r.host, photos: state.host?.photos ?? [], status: "pending" };
+      if (!old) { state.seen = r.messages.at(-1)?.n ?? 0; state.looked = Object.fromEntries(r.bookings.map((b) => [b.id, b.hv ?? 0])); }   // a new phone: nothing here is news
+      talk.take(r); save(); if (!r.me && ready) talk.profile();
+      return { back };
+    })();
+  })();
 
   /* --------------------- profile button and menu (top right) --------------------- */
   const MENU = [["my.html#profile", "person", "Profile"], ["./", "home", "Home"], ["my.html#saved", "heart", "Saved"], ["my.html#messages", "chat", "Messages"], ["my.html#bookings", "cal", "Bookings"]];
@@ -190,19 +196,19 @@ window.KP = (() => {
     const hosting = state.host ? ["my.html#hosting", "people", "Hosting"] : ["my.html#become", "people", "Become a Kinsperson"];
     return `<div class="kp-me"><button type="button" class="${round ? "k-circle" : "k-profile-pill"} k-gl1 k-tap" data-me aria-expanded="false" aria-label="Your account${all ? `, ${all} waiting for you` : ""}">${round ? ICON.person : `<span class="k-finder">${ICON.person}</span>${ICON.down}`}${all ? `<span class="kp-count kp-on" aria-hidden="true">${all}</span>` : ""}</button><nav class="k-menu" aria-label="Your account" hidden>${MENU.map(link).join("")}<hr>${link(hosting)}${link(["https://kinship.kinsppl.com/", "coin", "Earn Kinscoins"])}<hr><button type="button" data-signout>${ICON.out}Sign out</button></nav></div>`;
   }
+  /** Takes everything of this account off this browser. Saved hearts stay: they work without an account. */
+  function wipe() {
+    Object.assign(state, structuredClone(EMPTY), { pay: state.pay, busy: state.busy }); save();
+    try { for (const k of ["kp_draft", "kp_back"]) sessionStorage.removeItem(k); localStorage.removeItem("kp_sign"); } catch { /* nothing kept */ }
+  }
   function signOut() {
-    const leave = () => { state.me = null; save(); location.href = "./"; };
-    if (!state.chat.length && !state.bookings.length) return leave();
-    const open = state.bookings.some((b) => ["waiting", "offered", "confirmed", "live"].includes(b.status));
-    const s = sheet("Sign out", `<div class="k-panel"><p class="k-b">Your chat and bookings with Jaywhy are kept on this phone. ${open ? "You have an open booking. Cancel it first if you want to delete them." : "If other people use it, delete them first."}</p></div><p class="k-q kp-bad" role="alert" hidden>Not deleted. Please check your connection and try again.</p><div class="kp-gap"></div>`, (open ? "" : btn("Delete both", "secondary k-danger", "data-wipe")) + btn("Sign out", "primary", "data-yes"));
-    s.querySelector("[data-yes]").onclick = leave;
-    if (!open) s.querySelector("[data-wipe]").onclick = async () => { if (await forget()) leave(); else s.querySelector("[role=alert]").hidden = false; };
+    const leave = async () => { if (state.dirty) await talk.profile(); await talk.call("leave"); wipe(); location.href = "./"; };
+    if (!state.host || (state.host.status !== "draft" && !state.host.photos?.length)) return void leave();
+    const s = sheet("Sign out", `<div class="k-panel"><p class="k-b">Your bookings and messages are safe in your account. ${state.host.status === "draft" ? "Your unfinished Kinsperson profile is only on this phone" : "The photos of your Kinsperson profile are only on this phone"}, and signing out removes ${state.host.status === "draft" ? "it" : "them"}.</p></div><div class="kp-gap"></div>`, btn("Sign out", "secondary", "data-yes") + btn("Stay signed in", "primary", "data-x"));
+    const y = s.querySelector("[data-yes]"); y.onclick = () => { y.disabled = true; leave(); };
   }
-  /** Deletes the chat and the bookings on the server first, then here. False when the server could not be reached. */
-  async function forget() {
-    if (state.chatKey && !(await talk.call("delete")).ok) return false;
-    Object.assign(state, { chat: [], bookings: [], looked: {}, chatKey: "", seen: 0, left: 3, stopped: false }); if (state.host?.status === "pending") state.host.status = "draft"; save(); return true;
-  }
+  /** Deletes the account with its chat and bookings on the server first, then here. False when the server could not be reached. */
+  async function forget() { if (state.chatKey && !(await talk.call("delete")).ok) return false; wipe(); return true; }
   /** New number, same menu. An open menu is left alone. */
   function recount() { for (const x of document.querySelectorAll(".kp-me")) if (x.lastElementChild.hidden) x.outerHTML = meBox(x.firstElementChild.classList.contains("k-circle")); }
   document.addEventListener("kp-chat", recount);
@@ -235,7 +241,6 @@ window.KP = (() => {
   listen();
 
   /* ------------------------------- report or block ------------------------------- */
-  const PEOPLE = { "jaywhy-kim": "Jaywhy" };   // everyone who can be blocked, by page name
   const isBlocked = (slug) => state.blocked.includes(slug);
   const unblock = async (slug) => { state.blocked = state.blocked.filter((x) => x !== slug); save(); if (state.chatKey) await talk.call("unblock"); location.reload(); };
   function block(slug) {
@@ -259,5 +264,5 @@ window.KP = (() => {
     x.querySelector("[data-unblock]").onclick = () => unblock(x.dataset.person);
     for (const y of document.querySelectorAll('.k-float, a.k-btn[href="my.html#chat"], [href="my.html#plan"]')) y.remove();
   }
-  return { PREVIEW, state, save, reset, esc, contact, ICON, btn, sheet, closeSheet, signUp, meBox, signOut, PEOPLE, isBlocked, unblock, talk, forget, recount };
+  return { PREVIEW, arrival, state, save, reset, esc, contact, ICON, btn, sheet, closeSheet, signUp, meBox, signOut, PEOPLE, isBlocked, unblock, talk, forget, recount };
 })();

@@ -62,7 +62,7 @@
   const preview = (t = "Preview: nothing is sent or charged.") => (PREVIEW ? `<p class="k-q k-center kp-preview">${t}</p>` : "");
   const unpaid = (b) => { const t = b?.pay || (b && b.total == null && paying()) ? "" : !paying() ? "Payments aren't open yet. No card is asked for and nothing is charged." : ""; return (t ? `<p class="k-q k-center kp-preview">${t}</p>` : "") + (state.pay === "test" ? '<p class="k-q k-center kp-preview">Test mode: no real money moves.</p>' : ""); };
   const ROBOT = "We couldn't check that you're a person. Please try again.";
-  const WHY = { robot: ROBOT, offline: "Not sent. Please check your connection and try again.", taken: "Someone just took that time. Please pick another one.", time: "That time is too soon now. Please pick another one.", contact: "Phone numbers, emails and links are blocked. Please take them out.", slow: "That's a lot of tries. Please wait an hour and try again.", stopped: `${HOST} isn't taking requests from you.`, late: "This booking has changed. It now shows how it is.", early: "You can start up to 1 hour before your time.", pin: `That isn't ${HOST}'s PIN. Please look again.`, stripe: "The payment page didn't open. You were not charged. Please try again in a minute.", moment: "One moment, your payment is moving. Please try again.", pay: "This has a price now. Please open it again to pay.", bad: "Something is missing. Please check and try again." };
+  const WHY = { robot: ROBOT, signin: "Please sign out, sign in again, and try once more.", offline: "Not sent. Please check your connection and try again.", taken: "Someone just took that time. Please pick another one.", time: "That time is too soon now. Please pick another one.", contact: "Phone numbers, emails and links are blocked. Please take them out.", slow: "That's a lot of tries. Please wait an hour and try again.", stopped: `${HOST} isn't taking requests from you.`, late: "This booking has changed. It now shows how it is.", early: "You can start up to 1 hour before your time.", pin: `That isn't ${HOST}'s PIN. Please look again.`, stripe: "The payment page didn't open. You were not charged. Please try again in a minute.", moment: "One moment, your payment is moving. Please try again.", pay: "This has a price now. Please open it again to pay.", bad: "Something is missing. Please check and try again." };
   /** Runs one booking action: the button is off meanwhile, and a problem is said where you are. */
   let busy = false;
   const run = async (id, act, more, root = view) => {
@@ -171,7 +171,7 @@
       return { bar: "Saved", back: "./", html: all.length ? rows(...all) : panel(center("Nothing saved yet", "Tap a heart to keep something here.")), dock: all.length ? "" : btn("Find something to do", "primary", 'data-href="./"') };
     },
     blocked: () => ({ bar: "Blocked people", back: "#account", html: state.blocked.length ? `${rows(...state.blocked.map((x) => row(PEOPLE[x], "Unblock", `data-do="unblock" data-who="${x}"`)))}${q("They can't message you, and you don't see them on Home.")}` : panel(center("Nobody is blocked", "To block someone, open their page and tap Report or block.")) }),
-    account: () => ({ bar: "Account settings", back: "#profile", html: `${h("Safety and help")}${rows(row("Help and safety", "", 'data-href="safety.html"'), row("Contact us", "", 'data-href="contact.html"'), row("Terms", "", 'data-href="terms.html"'), row("Privacy Policy", "", 'data-href="privacy.html"'))}${h("Your account")}${rows(row("Blocked people", state.blocked.length ? String(state.blocked.length) : "None", 'data-go="blocked"'), row("Sign out", "", 'data-do="out"'), row("Delete account", "", 'data-do="delete"', "k-danger"))}${preview(`Your profile stays on this phone. A request shares it with ${HOST}.`)}` }),
+    account: () => ({ bar: "Account settings", back: "#profile", html: `${h("Safety and help")}${rows(row("Help and safety", "", 'data-href="safety.html"'), row("Contact us", "", 'data-href="contact.html"'), row("Terms", "", 'data-href="terms.html"'), row("Privacy Policy", "", 'data-href="privacy.html"'))}${h("Your account")}${rows(row("Blocked people", state.blocked.length ? String(state.blocked.length) : "None", 'data-go="blocked"'), row("Sign out", "", 'data-do="out"'), row("Delete account", "", 'data-do="delete"', "k-danger"))}${q(`Your profile is saved in your account. A request shares it with ${HOST}.`)}` }),
   };
   const steps = (n) => `<div class="k-steps" role="img" aria-label="Step ${n} of 3">${[1, 2, 3].map((i) => `<i class="${i <= n ? "k-on" : ""}"></i>`).join("")}</div>`;
   const ends = () => (draft.time ? `Ends at ${clock(new Date(at(draft.day, draft.time).getTime() + X.minutes * 6e4))}.` : "Pick a start time.");
@@ -217,7 +217,7 @@
   const err = (text) => { const e = $(".k-field-error", view); e.textContent = text; e.hidden = false; e.scrollIntoView({ block: "center" }); };
   const redraw = () => { const y = scrollY; draw(); scrollTo({ top: y, behavior: "instant" }); };   // stay where you are on the page
   const A = {
-    signin: () => { const to = location.hash.slice(1); signUp(() => { if (!/^setup/.test(to)) { draft.next = to; keep(); } go("setup"); }); },
+    signin: () => signUp(),
     setup1: () => {
       const f = (n) => $(`[name=${n}]`, view)?.value.trim(), dob = f("dob");
       if (!f("first") || !f("last")) return err("Please add your first and last name.");
@@ -226,14 +226,14 @@
       const b = new Date(dob + "T12:00"), min = new Date(); min.setFullYear(min.getFullYear() - 18);
       if (!state.me.ready) { if (!dob || isNaN(b)) return err("Please add your date of birth.");
       if (b > min) return err("Kinsppl is only for people 18 and over."); }
-      Object.assign(state.me, { first: f("first"), last: f("last"), city: f("city") }); save(); go("setup2");   // the date of birth is checked, not kept
+      Object.assign(state.me, { first: f("first"), last: f("last"), city: f("city") }); save(); if (state.me.ready) talk.profile(); go("setup2");   // the date of birth is checked, not kept
     },
-    setup2: () => { Object.assign(state.me, { langs: picked("langs"), likes: picked("likes") }); save(); go("setup3"); },
+    setup2: () => { Object.assign(state.me, { langs: picked("langs"), likes: picked("likes") }); save(); if (state.me.ready) talk.profile(); go("setup3"); },
     setup3: () => { if (contact($("[name=about]", view).value)) return err("Please take out phone numbers, emails and links."); state.me.about = $("[name=about]", view).value.trim(); A.finish(); },
     finish: () => {
-      if (state.me.ready) { save(); return go("profile"); }
+      if (state.me.ready) { talk.profile(); return go("profile"); }
       if (!state.me.first) return go("setup");
-      state.me.ready = true; save();
+      state.me.ready = true; talk.profile();
       let back = null; try { back = sessionStorage.getItem("kp_back"); sessionStorage.removeItem("kp_back"); } catch { /* go home */ }
       if (draft.next) { const n = draft.next; delete draft.next; keep(); return go(n); }
       location.href = back && back.startsWith(location.origin) ? back : "./";
@@ -373,5 +373,14 @@
   addEventListener("hashchange", () => { closeSheet(); draw(); });
   KP.ui = { progress, sweep, pickWhen, still, when, newTime, DAY, DAYS, REPORT, V, A, go, draw, draft, keep, view, $, $$, X, at, clock, day, money, panel, h, k, p, q, center, row, rows, choice, choices, picked, area, input, tag, TAG, preview, HEART: HEART.innerHTML };
   // kinsperson.js adds its views before the first one is drawn
-  document.addEventListener("DOMContentLoaded", () => { if (state.me && !state.me.ready && !location.hash) location.hash = "setup"; else draw(); });
+  document.addEventListener("DOMContentLoaded", () => { if (KP.arrival) return arrive(); if (state.me && !state.me.ready && !location.hash) location.hash = "setup"; else draw(); });
+  /** Back from Google: wait a moment, then set up the profile, or go on where you were. */
+  async function arrive() {
+    document.title = "Signing you in | Kinsppl"; view.innerHTML = `<div class="k-bar"><a class="k-circle k-gl1 k-tap" href="./" aria-label="Back">${ICON.back}</a><h1>Kinsppl</h1><span></span></div><div class="k-page">${panel(center("Signing you in", "This takes a few seconds."))}</div>`;
+    const { back, trouble } = await KP.arrival;
+    if (trouble) { draw(); return signUp(undefined, trouble); }
+    if (state.me.ready) { if (draft.next) { const n = draft.next; delete draft.next; keep(); return location.hash === "#" + n ? draw() : go(n); } if (back.split("#")[0] === location.href.split("#")[0]) { const n = back.split("#")[1] || "bookings"; return go(n); } return location.replace(back); }
+    try { sessionStorage.setItem("kp_back", back); } catch { /* go home */ }
+    go("setup");
+  }
 })();
