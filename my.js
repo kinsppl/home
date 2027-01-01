@@ -61,7 +61,8 @@
   const REPORT = 'data-href="contact.html?topic=safety"';
   const preview = (t = "Preview: nothing is sent or charged.") => (PREVIEW ? `<p class="k-q k-center kp-preview">${t}</p>` : "");
   const unpaid = (b) => { const t = b?.pay || (b && b.total == null && paying()) ? "" : !paying() ? "Payments aren't open yet. No card is asked for and nothing is charged." : ""; return (t ? `<p class="k-q k-center kp-preview">${t}</p>` : "") + (state.pay === "test" ? '<p class="k-q k-center kp-preview">Test mode: no real money moves.</p>' : ""); };
-  const WHY = { offline: "Not sent. Please check your connection and try again.", taken: "Someone just took that time. Please pick another one.", time: "That time is too soon now. Please pick another one.", contact: "Phone numbers, emails and links are blocked. Please take them out.", slow: "That's a lot of tries. Please wait an hour and try again.", stopped: `${HOST} isn't taking requests from you.`, late: "This booking has changed. It now shows how it is.", early: "You can start up to 1 hour before your time.", pin: `That isn't ${HOST}'s PIN. Please look again.`, stripe: "The payment page didn't open. You were not charged. Please try again in a minute.", moment: "One moment, your payment is moving. Please try again.", pay: "This has a price now. Please open it again to pay.", bad: "Something is missing. Please check and try again." };
+  const ROBOT = "We couldn't check that you're a person. Please try again.";
+  const WHY = { robot: ROBOT, offline: "Not sent. Please check your connection and try again.", taken: "Someone just took that time. Please pick another one.", time: "That time is too soon now. Please pick another one.", contact: "Phone numbers, emails and links are blocked. Please take them out.", slow: "That's a lot of tries. Please wait an hour and try again.", stopped: `${HOST} isn't taking requests from you.`, late: "This booking has changed. It now shows how it is.", early: "You can start up to 1 hour before your time.", pin: `That isn't ${HOST}'s PIN. Please look again.`, stripe: "The payment page didn't open. You were not charged. Please try again in a minute.", moment: "One moment, your payment is moving. Please try again.", pay: "This has a price now. Please open it again to pay.", bad: "Something is missing. Please check and try again." };
   /** Runs one booking action: the button is off meanwhile, and a problem is said where you are. */
   let busy = false;
   const run = async (id, act, more, root = view) => {
@@ -300,7 +301,7 @@
     say: async () => {
       const i = $("[name=msg]", view), text = i.value.trim(), b = $('[data-do="say"]', view); if (!text || b.disabled) return;
       const tell = (t) => { const s = $(".k-talk [role=status]", view); if (s) { s.textContent = t; s.classList.add("kp-bad"); } };
-      const NO = { contact: "Phone numbers, emails and links are blocked. Please take them out.", slow: "That's a lot of messages. Please try again in an hour.", wait: `You can write again when ${HOST} replies.`, stopped: "This chat is closed." };
+      const NO = { robot: ROBOT, contact: "Phone numbers, emails and links are blocked. Please take them out.", slow: "That's a lot of messages. Please try again in an hour.", wait: `You can write again when ${HOST} replies.`, stopped: "This chat is closed." };
       if (contact(text)) { tell(NO.contact); return i.focus(); }
       b.disabled = true;
       const why = await talk.send(text);

@@ -16,6 +16,16 @@ window.KP = (() => {
   const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
   if (!state.chatKey && state.chat.length) state.chat = [];   // from the preview: these were never sent
   state.bookings = state.bookings.filter((b) => b.hv !== undefined);   // the same
+  /* Is this a person? Cloudflare's quiet check, loaded only when something is sent. It shows a box only if it wants a tap.
+     Returns a pass that works once, or "" when the check can't run. The server decides what to do with that (src/person.js in kinsppl/data). */
+  const pass = () => new Promise((done) => {
+    const box = document.createElement("div"); box.style.cssText = "position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999"; document.body.append(box);
+    let id, timer; const end = (v = "") => { clearTimeout(timer); try { if (id !== undefined) window.turnstile.remove(id); } catch { /* already gone */ } box.remove(); done(v); };
+    const wait = (ms) => { clearTimeout(timer); timer = setTimeout(end, ms); }; wait(12000);
+    const show = () => { try { id = window.turnstile.render(box, { sitekey: "0x4AAAAAAGsP_Bq3CLZTl_D0", appearance: "interaction-only", theme: "light", callback: end, "error-callback": () => { end(); return true; }, "before-interactive-callback": () => wait(120000) }); } catch { end(); } };
+    if (window.turnstile) return show();
+    const s = document.createElement("script"); s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; s.onload = show; s.onerror = () => { s.remove(); end(); }; document.head.append(s);
+  });
   const talk = {
     open: false,   // the chat is on screen
     near: false,   // a booking is on screen
@@ -49,7 +59,7 @@ window.KP = (() => {
     async book(booking) {
       talk.key(); const same = JSON.stringify(booking);
       if (talk.asked?.same !== same) talk.asked = { same, cid: hex(16) };   // trying again never asks twice
-      const r = await talk.call("book", { booking: { ...booking, about: state.me.about || "", langs: state.me.langs || [] }, cid: talk.asked.cid, name: talk.name() });
+      const r = await talk.call("book", { booking: { ...booking, about: state.me.about || "", langs: state.me.langs || [] }, cid: talk.asked.cid, name: talk.name(), more: { pass: await pass() } });
       if (r.bookings) talk.take(r); if (!r.ok) return { error: r.error || "offline" };
       if (!r.url) delete talk.asked; return { id: r.id, url: r.url };
     },
@@ -63,7 +73,7 @@ window.KP = (() => {
     async send(text) {
       talk.key();
       if (talk.last?.text !== text) talk.last = { text, cid: hex(16) };   // trying again never sends it twice
-      const r = await talk.call("send", { text, cid: talk.last.cid, name: talk.name() });
+      const r = await talk.call("send", { text, cid: talk.last.cid, name: talk.name(), ...(state.left !== null && { more: { pass: await pass() } }) });   // after his first answer there is no check
       if (!r.ok) return r.error || "offline";
       delete talk.last; talk.take(r); return "";
     },
