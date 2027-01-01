@@ -1,5 +1,5 @@
 /* Accounts, on every page: the sign up sheet, the profile button with its menu, and what this browser remembers.
-   Messages and bookings are real: they go to Jaywhy's Telegram and his answers come back (src/chat.js in kinsppl/data).
+   Messages, bookings and Kinsperson applications are real: they go to Jaywhy's Telegram and his answers come back (src/chat.js in kinsppl/data).
    PREVIEW: the rest has no server yet. No account is made, no email is sent and no password is kept. Set PREVIEW to false when the back end is connected. */
 window.KP = (() => {
   const PREVIEW = true;
@@ -53,6 +53,8 @@ window.KP = (() => {
       if (r.bookings) talk.take(r); if (!r.ok) return { error: r.error || "offline" };
       if (!r.url) delete talk.asked; return { id: r.id, url: r.url };
     },
+    /** Sends an application to become a Kinsperson. Returns "" when it arrived, or why not. Photos stay in this browser. */
+    async apply(x) { talk.key(); const r = await talk.call("host", { name: talk.name(), host: { phone: x.phone, about: x.about, traits: x.traits, strengths: x.strengths, does: x.does, hour: x.hour, langs: x.langs } }); return r.ok ? "" : r.error || "offline"; },
     /** Does something with a booking. Returns "" or why not. */
     async act(id, act, more) { const r = await talk.call("act", { id, act, more }); if (r.bookings) talk.take(r); return r.ok ? "" : r.error || "offline"; },
     /** Opens the payment page for a price he sent. Returns { url } or { error }. */
@@ -189,7 +191,7 @@ window.KP = (() => {
   /** Deletes the chat and the bookings on the server first, then here. False when the server could not be reached. */
   async function forget() {
     if (state.chatKey && !(await talk.call("delete")).ok) return false;
-    Object.assign(state, { chat: [], bookings: [], looked: {}, chatKey: "", seen: 0, left: 3, stopped: false }); save(); return true;
+    Object.assign(state, { chat: [], bookings: [], looked: {}, chatKey: "", seen: 0, left: 3, stopped: false }); if (state.host?.status === "pending") state.host.status = "draft"; save(); return true;
   }
   /** New number, same menu. An open menu is left alone. */
   function recount() { for (const x of document.querySelectorAll(".kp-me")) if (x.lastElementChild.hidden) x.outerHTML = meBox(x.firstElementChild.classList.contains("k-circle")); }
