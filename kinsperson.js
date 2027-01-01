@@ -1,7 +1,8 @@
 /* The Kinsperson side: become a Kinsperson (6 steps), get checked, add experiences, answer requests, meet.
-   PREVIEW (see account.js): nothing is sent. The profile, photos and requests stay in this browser. */
+   The application is real: it goes to Jaywhy's Telegram (src/hosts.js in kinsppl/data), without the photos.
+   PREVIEW (see account.js): the rest stays in this browser. */
 (() => {
-  const { state, save, esc, contact, ICON, btn, sheet, closeSheet, signUp, PREVIEW, ui } = KP;
+  const { state, save, esc, contact, ICON, btn, sheet, closeSheet, signUp, PREVIEW, talk, ui } = KP;
   const { progress, sweep, pickWhen, still, when, newTime, DAY, DAYS, REPORT, V, A, go, draw, draft, keep, view, $, $$, at, clock, day, money, panel, h, k, p, q, center, row, rows, choice, choices, picked, area, input, tag, TAG, preview, HEART } = ui;
   const LIST = {
     traits: ["Outgoing", "Calm and quiet", "Curious", "Grounded", "Organized", "Easygoing", "Warm and gentle", "Direct and honest"],
@@ -47,7 +48,7 @@
     return `<article class="kp-big k-card k-person"><span class="k-back" style="background-image:url(${x.photos[0]})"></span><img alt="${name}" class="k-photo" src="${x.photos[0]}"><h3 data-lines="2">${name}</h3><p class="k-about k-slide">${esc(x.strengths[0])}</p><ul class="k-pill-row k-slide">${x.status === "approved" ? '<li class="k-verified"><img alt="Verified" src="assets/icons/verified-badge.png"></li>' : ""}<li class="k-pill k-gl2">New</li>${x.langs.map(pill).join("")}</ul>${mine.length ? `<div class="k-does k-slide" role="group" aria-label="My experiences">${mine.map((o) => `<a href="#kexp/${o.id}" aria-label="${esc(o.title)}"><img alt="" src="assets/images/${pic(o)}.jpg"${at0(pic(o))}></a>`).join("")}</div>` : ""}</article>
     <div class="kp-row3">${x.photos.slice(1).map((s) => `<img alt="" src="${s}">`).join("")}</div>${panel(k("What I'm like"), tags(x.traits))}${panel(k("Strengths"), tags(x.strengths))}${panel(k("An hour with me feels like..."), p(esc(x.hour)))}${panel(k("About me"), p(esc(x.about)))}${panel(k("Things I like doing"), tags(x.does))}${panel(k("Languages"), p(esc(x.langs.join(", "))))}`;
   };
-  V.k6 = () => need(6) ? null : ({ bar: "Check your profile", back: "#k5", html: `${bars(6)}${q(H().status === "approved" ? "This is what people see." : "This is what people see. Until you are checked, it says Verification pending and stays hidden.")}<div class="kp-gap"></div>${profile()}${panel(k("The house rules"), `<ul class="k-facts k-bare"><li>Platonic only. Never romantic or sexual.</li><li>Meet only at the booked public place. Never at a home, hotel or other private place.</li><li>Messages and payment stay on Kinsppl.</li><li>Your photos, name and number are really yours.</li><li>You are responsible for your own taxes.</li></ul>`)}<label class="k-check kp-gap"><input type="checkbox" id="krules"><span>I agree to the house rules, the <a href="terms.html">Terms</a> and the <a href="community-guidelines.html">Community Guidelines</a>.</span></label>${preview("Preview: nothing is sent.")}`, dock: btn(H().status === "draft" ? "Submit" : "Save", "primary", 'data-do="ksubmit" disabled') });
+  V.k6 = () => need(6) ? null : ({ bar: "Check your profile", back: "#k5", html: `${bars(6)}${q(H().status === "approved" ? "This is what people see." : "This is what people see. Until you are checked, it says Verification pending and stays hidden.")}<div class="kp-gap"></div>${profile()}${panel(k("The house rules"), `<ul class="k-facts k-bare"><li>Platonic only. Never romantic or sexual.</li><li>Meet only at the booked public place. Never at a home, hotel or other private place.</li><li>Messages and payment stay on Kinsppl.</li><li>Your photos, name and number are really yours.</li><li>You are responsible for your own taxes.</li></ul>`)}<label class="k-check kp-gap"><input type="checkbox" id="krules"><span>I agree to the house rules, the <a href="terms.html">Terms</a> and the <a href="community-guidelines.html">Community Guidelines</a>.</span></label><p class="k-field-error" role="alert" hidden></p>${q("Your answers and mobile number go to Kinsppl. Your photos stay on this phone for now.")}`, dock: btn(H().status === "draft" ? "Submit" : "Save", "primary", 'data-do="ksubmit" disabled') });
 
   /* ---------------------------------- when I'm free ---------------------------------- */
   // hours: { 1: [[600, 840]] } is Monday, 10 am to 2 pm. dates: one day that is different, off or with extra hours.
@@ -88,7 +89,7 @@
   V.hosting = () => {
     const x = H(); if (!x) return go("become"); if (x.status === "draft") return go("k1");
     sweep(state.asks, "ask", until);
-    if (x.status === "pending") return { bar: "Hosting", back: "./", html: `${center("Next, a short video call", "We'll email you to choose a time.")}${panel(`<div class="kp-tag">${tag("pending")}</div>`, k("On the call"), p("Show your photo ID on camera, so we know it's you. We don't keep a copy or the number."), q("Your profile stays hidden until then."))}<div class="kp-gap">${rows(row("See my profile", "", 'data-go="kprofile"'), row("Edit my profile", "", 'data-go="k1"'))}</div>${next("kapprove")}${preview("Preview: nothing was sent.")}` };
+    if (x.status === "pending") return { bar: "Hosting", back: "./", html: `${center("Next, a short video call", "Your application is in. We'll call or text you to choose a time.")}${panel(`<div class="kp-tag">${tag("pending")}</div>`, k("On the call"), p("Show your photo ID on camera, so we know it's you. We don't keep a copy or the number."), q("Your profile stays hidden until then."))}<div class="kp-gap">${rows(row("See my profile", "", 'data-go="kprofile"'), row("Edit my profile", "", 'data-go="k1"'))}</div>` };
     const tabs = { Requests: ["ask"], Plans: ["confirmed", "live", "feedback"], Experiences: [], Past: ["done", "missed", "no", "cancelled", "expired"] }, t = (V.ktab ??= state.asks.some((a) => a.status === "ask") ? "Requests" : "Experiences");
     const list = t === "Experiences" ? state.offers.filter((o) => !o.gone).map((o) => `<button type="button" class="k-panel kp-open" data-go="kexp/${o.id}"><div class="kp-tag">${tag(o.status)}</div><div class="k-booking"><span class="k-host"><img alt="" src="assets/images/${pic(o)}.jpg"${at0(pic(o))}></span><div><b>${esc(o.title)}</b><span class="k-n">${mins(o.minutes)} · ${esc(o.place)} · $${o.price} CAD per guest</span></div></div></button>`) : state.asks.filter((a) => tabs[t].includes(a.status)).map((a) => `<button type="button" class="k-panel kp-open" data-go="kask/${a.id}">${block(a)}</button>`);
     const none = { Requests: ["No requests yet", "They show up here. You have 24 hours to answer each one."], Plans: ["No plans yet", "When you say yes, the plan shows up here."], Experiences: ["Add your first experience", "People book what you offer, so this is where it starts."], Past: ["Nothing here", ""] }[t];
@@ -141,7 +142,12 @@
       const add = () => { const t = i.value.trim(); if (!t) return; if (contact(t)) return bad("No phone numbers, emails or links."); if (H()[list].includes(t)) return closeSheet(); if (H()[list].length >= MAX[list]) return bad(`You can pick ${MAX[list]}. Take one out first.`); H()[list].push(t); save(); closeSheet(); draw(); };
       $("[data-yes]", s).onclick = add; i.onkeydown = (e) => { if (e.key === "Enter") add(); }; i.focus();
     },
-    ksubmit: () => { Object.assign(H(), { status: H().status === "approved" ? "approved" : "pending", agreed: new Date().toISOString() }); save(); go("hosting"); },
+    ksubmit: async () => {
+      const b = $('[data-do="ksubmit"]'); if (b.disabled) return; b.disabled = true;
+      const why = await talk.apply(H()); b.disabled = false;
+      if (why) return error({ robot: "We couldn't check that you're a person. Please try again.", offline: "Not sent. Please check your connection and try again.", phone: "Please check your mobile number in step 5.", contact: "Please take out phone numbers, emails and links from what you wrote.", stopped: "You can't apply right now.", slow: "Too many tries. Please wait an hour and try again." }[why] || "Not sent. Please try again in a minute.");
+      Object.assign(H(), { status: H().status === "approved" ? "approved" : "pending", agreed: new Date().toISOString() }); save(); go("hosting");
+    },
     kapprove: () => { H().status = "approved"; save(); draw(); },
     koffer: () => {
       const o = draft.offer, f = (n) => $(`[name=${n}]`, view).value.trim();
